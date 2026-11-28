@@ -1,0 +1,1792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Gymingle – Profile</title>
+    
+    <!-- SEO Meta -->
+    <meta name="description" content="Your Gymingle profile - manage your fitness journey.">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="images/Gylogo.png">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- =============================================
+    CRITICAL: Prevent Theme Flicker - Apply theme before render
+    ============================================= -->
+    <script>
+        (function() {
+            try {
+                // Check localStorage for saved theme (using consistent key)
+                const savedTheme = localStorage.getItem('gymingle_theme');
+                if (savedTheme === 'light' || savedTheme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                    // Also update meta theme-color for mobile
+                    if (savedTheme === 'dark') {
+                        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0a0a0a');
+                    } else {
+                        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#fafafa');
+                    }
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0a0a0a');
+                }
+            } catch (e) {
+                // Ignore localStorage errors in sandboxed environments
+            }
+        })();
+    </script>
+    
+    <style>
+        /* ============================================
+           CSS VARIABLES & RESET
+           ============================================ */
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #fafafa;
+            --bg-card: #ffffff;
+            --bg-sidebar: #ffffff;
+            --bg-input: #f0f0f0;
+            --text-primary: #262626;
+            --text-secondary: #8e8e8e;
+            --text-muted: #a0a0a0;
+            --border-color: #dbdbdb;
+            --border-light: #efefef;
+            --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.12);
+            --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.16);
+            --accent: #F6B16E;
+            --accent-dark: #e09545;
+            --accent-light: rgba(246, 177, 110, 0.12);
+            --like-red: #ed4956;
+            --blue: #0095f6;
+            --success: #10b981;
+            --gold: #f59e0b;
+            
+            --sidebar-width: 240px;
+            --sidebar-collapsed: 72px;
+            --bottom-nav-height: 56px;
+            
+            --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --font-heading: 'Montserrat', 'Inter', sans-serif;
+            
+            --transition-fast: 0.2s ease;
+            --transition-med: 0.3s ease;
+            --transition-slow: 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        
+        /* Theme Transition Styles */
+        * {
+            transition: background-color 0.3s ease, 
+                        color 0.3s ease, 
+                        border-color 0.3s ease, 
+                        box-shadow 0.3s ease,
+                        transform 0.2s ease;
+        }
+        
+        [data-theme="dark"] {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #121212;
+            --bg-card: #1a1a1a;
+            --bg-sidebar: #121212;
+            --bg-input: #2a2a2a;
+            --text-primary: #f5f5f5;
+            --text-secondary: #a8a8a8;
+            --text-muted: #777777;
+            --border-color: #2a2a2a;
+            --border-light: #222222;
+            --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.5);
+            --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.6);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html, body {
+            height: 100%;
+            font-family: var(--font-primary);
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+        
+        /* ============================================
+           SIDEBAR
+           ============================================ */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            padding: 20px 12px 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 90;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+
+        .sidebar-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar.mobile-open {
+            display: flex;
+            position: fixed;
+            width: min(320px, 85vw);
+            max-width: 320px;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            box-shadow: 4px 0 30px rgba(0, 0, 0, 0.15);
+            z-index: 100;
+            background: var(--bg-sidebar);
+        }
+
+        .sidebar.mobile-open .sidebar-logo span,
+        .sidebar.mobile-open .sidebar-nav a .nav-label,
+        .sidebar.mobile-open .sidebar-nav a .nav-badge,
+        .sidebar.mobile-open .sidebar-bottom .more-btn span {
+            display: inline-flex !important;
+        }
+
+        .sidebar.mobile-open .sidebar-nav a {
+            justify-content: flex-start;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            padding: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .mobile-menu-btn:hover {
+            background: var(--accent-light);
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px 16px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-logo img { height: 32px; width: auto; margin-right: 10px; flex-shrink: 0; }
+        .sidebar-logo span {
+            font-family: var(--font-heading);
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+            white-space: nowrap;
+        }
+        .sidebar-logo .logo-accent { color: var(--accent); }
+        
+        .sidebar-nav {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all var(--transition-fast);
+            position: relative;
+            white-space: nowrap;
+        }
+        
+        .sidebar-nav a:hover { background-color: var(--accent-light); }
+        .sidebar-nav a.active { background-color: var(--accent-light); font-weight: 600; }
+        .sidebar-nav a.active::before {
+            content: '';
+            position: absolute;
+            left: -12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 24px;
+            background: var(--accent);
+            border-radius: 0 4px 4px 0;
+        }
+        .sidebar-nav a i { font-size: 1.3rem; width: 24px; text-align: center; color: var(--text-secondary); transition: color var(--transition-fast); flex-shrink: 0; }
+        .sidebar-nav a.active i, .sidebar-nav a:hover i { color: var(--accent); }
+        .sidebar-nav a .nav-label { flex: 1; }
+        .sidebar-nav a .nav-badge {
+            background: var(--like-red);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 50px;
+            min-width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-bottom {
+            padding: 16px 0 20px;
+            border-top: 1px solid var(--border-color);
+            margin-top: auto;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-bottom .more-btn {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            background: none;
+            border: none;
+            width: 100%;
+            font-family: var(--font-primary);
+        }
+        .sidebar-bottom .more-btn:hover { background-color: var(--accent-light); }
+        .sidebar-bottom .more-btn i { font-size: 1.3rem; width: 24px; text-align: center; color: var(--text-secondary); flex-shrink: 0; }
+        
+        /* ============================================
+           MORE MENU
+           ============================================ */
+        .more-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        .more-overlay.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .more-menu {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 16px 0;
+            min-width: 300px;
+            max-width: 400px;
+            width: 90vw;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            animation: slideUp 0.25s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        
+        .more-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 24px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background var(--transition-fast);
+            border: none;
+            background: none;
+            width: 100%;
+            font-family: var(--font-primary);
+            text-align: left;
+        }
+        .more-menu-item:hover { background: var(--accent-light); }
+        .more-menu-item i { width: 20px; font-size: 1.1rem; color: var(--text-secondary); flex-shrink: 0; }
+        .more-menu-item .menu-icon-accent { color: var(--accent); }
+        .more-menu-divider { height: 1px; background: var(--border-color); margin: 8px 16px; }
+        
+        /* ============================================
+           MAIN CONTENT
+           ============================================ */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 0 20px 20px;
+            min-height: 100vh;
+            transition: margin-left 0.3s ease, background-color 0.3s ease;
+        }
+        
+        /* ============================================
+           PROFILE TOP BAR
+           ============================================ */
+        .profile-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            position: sticky;
+            top: 0;
+            background: var(--bg-secondary);
+            z-index: 50;
+            transition: background-color 0.3s ease;
+        }
+        
+        .profile-topbar .topbar-title {
+            font-family: var(--font-heading);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        
+        .profile-topbar .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .profile-topbar .topbar-right .topbar-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: all var(--transition-fast);
+            min-width: 44px;
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .profile-topbar .topbar-right .topbar-btn:hover {
+            color: var(--text-primary);
+            background: var(--accent-light);
+        }
+        
+        /* ============================================
+           PROFILE HEADER
+           ============================================ */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            padding: 16px 0 20px;
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+        
+        .profile-avatar-container {
+            position: relative;
+            flex-shrink: 0;
+        }
+        
+        .profile-avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid var(--accent);
+        }
+        
+        .profile-avatar-edit {
+            position: absolute;
+            bottom: 4px;
+            right: 4px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid var(--bg-card);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+        }
+        
+        .profile-avatar-edit:hover {
+            transform: scale(1.1);
+        }
+        
+        .profile-stats {
+            display: flex;
+            gap: 30px;
+            flex: 1;
+        }
+        
+        .profile-stats .stat-item {
+            text-align: center;
+        }
+        
+        .profile-stats .stat-number {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+        
+        .profile-stats .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        
+        /* ============================================
+           PROFILE INFO
+           ============================================ */
+        .profile-info {
+            padding: 16px 0;
+        }
+        
+        .profile-info .profile-name-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .profile-info .profile-name {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+        
+        .profile-info .profile-verified {
+            color: var(--blue);
+            font-size: 1.2rem;
+        }
+        
+        .profile-info .profile-age {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+        
+        .profile-info .profile-bio {
+            margin-top: 8px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: var(--text-primary);
+        }
+        
+        .profile-info .profile-hashtags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        
+        .profile-info .profile-hashtags .hashtag {
+            font-size: 0.8rem;
+            padding: 4px 12px;
+            border-radius: 50px;
+            background: var(--accent-light);
+            color: var(--accent);
+            border: 1px solid rgba(246, 177, 110, 0.2);
+        }
+        
+        /* ============================================
+           TEACH & GROW - ENHANCED
+           ============================================ */
+        .teach-grow-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin: 16px 0 20px;
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow var(--transition-fast), background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .teach-grow-section:hover {
+            box-shadow: var(--shadow-md);
+        }
+        
+        .teach-grow-section .section-title {
+            font-family: var(--font-heading);
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+        
+        .teach-grow-section .section-title i {
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+        
+        .teach-grow-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        
+        .teach-grow-grid .tg-item {
+            padding: 16px 18px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            transition: all var(--transition-fast);
+        }
+        
+        .teach-grow-grid .tg-item:hover {
+            border-color: var(--accent);
+            background: var(--accent-light);
+        }
+        
+        .teach-grow-grid .tg-item .tg-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .teach-grow-grid .tg-item .tg-label i {
+            color: var(--accent);
+            font-size: 0.8rem;
+        }
+        
+        .teach-grow-grid .tg-item .tg-values {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        
+        .teach-grow-grid .tg-item .tg-values .tg-tag {
+            font-size: 0.8rem;
+            padding: 4px 14px;
+            border-radius: 50px;
+            background: var(--accent-light);
+            color: var(--accent);
+            border: 1px solid rgba(246, 177, 110, 0.2);
+            transition: all var(--transition-fast);
+            font-weight: 500;
+        }
+        
+        .teach-grow-grid .tg-item .tg-values .tg-tag:hover {
+            background: var(--accent);
+            color: var(--text-primary);
+            transform: translateY(-2px);
+        }
+        
+        .teach-grow-grid .tg-item .tg-values .tg-empty {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+        
+        /* ============================================
+           PROFILE LINKS (Enhanced)
+           ============================================ */
+        .profile-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 12px 0 16px;
+        }
+        
+        .profile-links a {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border-radius: 50px;
+            background: var(--accent-light);
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: all var(--transition-fast);
+            border: 1px solid rgba(246, 177, 110, 0.15);
+            font-weight: 500;
+        }
+        
+        .profile-links a:hover {
+            background: var(--accent);
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(246, 177, 110, 0.25);
+            border-color: var(--accent);
+        }
+        
+        .profile-links a i {
+            color: var(--accent);
+            font-size: 1rem;
+        }
+        
+        /* ============================================
+           ACTION BUTTONS (Enhanced)
+           ============================================ */
+        .profile-actions {
+            display: flex;
+            gap: 12px;
+            margin: 16px 0 24px;
+            flex-wrap: wrap;
+        }
+        
+        .profile-actions .action-btn {
+            padding: 10px 24px;
+            border-radius: 50px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-family: var(--font-primary);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            justify-content: center;
+            min-width: 120px;
+        }
+        
+        .profile-actions .action-btn.primary {
+            background: var(--accent);
+            color: var(--text-primary);
+        }
+        
+        .profile-actions .action-btn.primary:hover {
+            background: var(--accent-dark);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(246, 177, 110, 0.3);
+        }
+        
+        .profile-actions .action-btn.secondary {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .profile-actions .action-btn.secondary:hover {
+            background: var(--accent-light);
+            border-color: var(--accent);
+            transform: translateY(-3px);
+        }
+        
+        /* ============================================
+           PROFILE TABS - Now only 2 Tabs (Posts & Teach & Grow)
+           ============================================ */
+        .profile-tabs {
+            display: flex;
+            gap: 0;
+            border-top: 1px solid var(--border-color);
+            margin-top: 8px;
+        }
+        
+        .profile-tabs button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: none;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-family: var(--font-primary);
+            border-bottom: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        
+        .profile-tabs button.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--accent);
+        }
+        
+        .profile-tabs button:hover:not(.active) {
+            color: var(--text-primary);
+            background: var(--accent-light);
+        }
+        
+        .profile-tabs button i {
+            font-size: 1rem;
+        }
+        
+        /* ============================================
+           POST GRID - Enhanced Spacing
+           ============================================ */
+        .post-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            padding: 6px 0;
+        }
+        
+        .post-grid .post-thumb-container {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .post-grid .post-thumb {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: all var(--transition-med);
+        }
+        
+        .post-grid .post-thumb-container:hover .post-thumb {
+            transform: scale(1.05);
+            filter: brightness(0.8);
+        }
+        
+        .post-grid .post-thumb-container .post-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            opacity: 0;
+            transition: opacity var(--transition-fast);
+            cursor: pointer;
+            border-radius: 6px;
+        }
+        
+        .post-grid .post-thumb-container:hover .post-overlay {
+            opacity: 1;
+        }
+        
+        .post-grid .post-thumb-container .post-overlay span {
+            color: white;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        
+        .post-grid .post-thumb-container .post-overlay i {
+            font-size: 1.1rem;
+        }
+        
+        /* ============================================
+           TEACH & GROW TAB CONTENT
+           ============================================ */
+        .teach-grow-tab-content {
+            padding: 16px 0;
+        }
+        
+        .teach-grow-tab-content .tg-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px 24px;
+            margin-bottom: 16px;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .teach-grow-tab-content .tg-card:last-child {
+            margin-bottom: 0;
+        }
+        
+        .teach-grow-tab-content .tg-card .tg-card-title {
+            font-family: var(--font-heading);
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .teach-grow-tab-content .tg-card .tg-card-title i {
+            color: var(--accent);
+        }
+        
+        .teach-grow-tab-content .tg-card .tg-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .teach-grow-tab-content .tg-card .tg-tags .tg-tag {
+            font-size: 0.85rem;
+            padding: 6px 16px;
+            border-radius: 50px;
+            background: var(--accent-light);
+            color: var(--accent);
+            border: 1px solid rgba(246, 177, 110, 0.2);
+            font-weight: 500;
+            transition: all var(--transition-fast);
+        }
+        
+        .teach-grow-tab-content .tg-card .tg-tags .tg-tag:hover {
+            background: var(--accent);
+            color: var(--text-primary);
+            transform: translateY(-2px);
+        }
+        
+        .teach-grow-tab-content .tg-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+        
+        .teach-grow-tab-content .tg-empty i {
+            font-size: 2.5rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            display: block;
+        }
+        
+        /* ============================================
+           POST DETAIL MODAL
+           ============================================ */
+        .post-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 998;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        
+        .post-modal-overlay.active { display: flex; }
+        
+        .post-modal {
+            background: var(--bg-card);
+            border-radius: 20px;
+            max-width: 600px;
+            width: 90vw;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            animation: slideUp 0.3s cubic-bezier(0.19, 1, 0.22, 1);
+            padding: 24px;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .post-modal .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .post-modal .modal-header h3 {
+            font-family: var(--font-heading);
+            font-size: 1.2rem;
+        }
+        
+        .post-modal .modal-header .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: all var(--transition-fast);
+        }
+        
+        .post-modal .modal-header .modal-close:hover {
+            background: var(--accent-light);
+        }
+        
+        .post-modal .modal-image {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .post-modal .modal-caption {
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+        
+        .post-modal .modal-stats {
+            display: flex;
+            gap: 20px;
+            padding: 12px 0;
+            border-top: 1px solid var(--border-light);
+            border-bottom: 1px solid var(--border-light);
+            margin-bottom: 12px;
+        }
+        
+        .post-modal .modal-stats span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        
+        .post-modal .modal-stats i {
+            color: var(--accent);
+        }
+        
+        .post-modal .modal-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        
+        .post-modal .modal-actions .modal-btn {
+            padding: 8px 16px;
+            border-radius: 50px;
+            border: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-family: var(--font-primary);
+        }
+        
+        .post-modal .modal-actions .modal-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .post-modal .modal-actions .modal-btn.edit {
+            background: var(--accent-light);
+            color: var(--accent);
+        }
+        
+        .post-modal .modal-actions .modal-btn.delete {
+            background: rgba(237, 73, 86, 0.1);
+            color: var(--like-red);
+        }
+        
+        .post-modal .modal-actions .modal-btn.share {
+            background: var(--bg-input);
+            color: var(--text-secondary);
+        }
+        
+        .post-modal .modal-actions .modal-btn.cancel {
+            background: transparent;
+            color: var(--text-secondary);
+        }
+        
+        /* ============================================
+           QR CODE MODAL
+           ============================================ */
+        .qr-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 998;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        
+        .qr-modal-overlay.active { display: flex; }
+        
+        .qr-modal {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 32px 28px 28px;
+            max-width: 380px;
+            width: 90vw;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            animation: slideUp 0.3s cubic-bezier(0.19, 1, 0.22, 1);
+            text-align: center;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .qr-modal .qr-code {
+            width: 200px;
+            height: 200px;
+            margin: 16px auto;
+            background: white;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--border-color);
+            font-size: 4rem;
+            color: var(--text-primary);
+        }
+        
+        .qr-modal .qr-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 16px;
+            background: var(--bg-input);
+            border-radius: 12px;
+            margin: 12px 0 16px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            word-break: break-all;
+        }
+        
+        .qr-modal .qr-link .qr-copy {
+            background: none;
+            border: none;
+            color: var(--accent);
+            cursor: pointer;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        
+        .qr-modal .qr-close-btn {
+            padding: 10px 32px;
+            border-radius: 50px;
+            border: none;
+            background: var(--accent);
+            color: var(--text-primary);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-family: var(--font-primary);
+        }
+        
+        .qr-modal .qr-close-btn:hover {
+            background: var(--accent-dark);
+            transform: translateY(-2px);
+        }
+        
+        /* ============================================
+           BOTTOM NAV
+           ============================================ */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--bottom-nav-height);
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            display: none;
+            justify-content: space-around;
+            align-items: center;
+            padding: 4px 0 env(safe-area-inset-bottom, 4px);
+            z-index: 100;
+            transition: background-color 0.3s ease;
+        }
+        
+        .bottom-nav a {
+            color: var(--text-secondary);
+            font-size: 1.4rem;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: all var(--transition-fast);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            min-height: 44px;
+        }
+        .bottom-nav a:hover { color: var(--text-primary); background-color: var(--accent-light); }
+        .bottom-nav a.active { color: var(--text-primary); }
+        .bottom-nav .nav-profile {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid transparent;
+            transition: border var(--transition-fast);
+        }
+        .bottom-nav .nav-profile.active { border-color: var(--accent); }
+        .bottom-nav .nav-create {
+            background: var(--accent);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin-top: -12px;
+            box-shadow: 0 4px 12px rgba(246, 177, 110, 0.35);
+            transition: all var(--transition-fast);
+        }
+        .bottom-nav .nav-create:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(246, 177, 110, 0.5); }
+        
+        /* ============================================
+           TOAST
+           ============================================ */
+        .toast-notification {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            padding: 12px 24px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            z-index: 9999;
+            font-family: var(--font-primary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            min-width: 200px;
+            max-width: 90vw;
+            text-align: center;
+            transition: opacity 0.3s ease;
+            opacity: 1;
+            animation: slideUp 0.3s ease;
+        }
+        
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: var(--sidebar-collapsed);
+                padding: 12px 8px 0;
+            }
+            .sidebar-logo span, .sidebar-nav a .nav-label, .sidebar-nav a .nav-badge, .sidebar-bottom .more-btn span { display: none; }
+            .sidebar-nav a { justify-content: center; padding: 12px; }
+            .sidebar-nav a i { font-size: 1.5rem; width: auto; }
+            .sidebar-nav a.active::before { display: none; }
+            .sidebar-bottom .more-btn { justify-content: center; padding: 12px; }
+            .sidebar-bottom .more-btn i { font-size: 1.5rem; width: auto; }
+            .main-content { margin-left: var(--sidebar-collapsed); }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .mobile-menu-btn { display: inline-flex; }
+            .main-content { margin-left: 0; padding: 0 12px calc(var(--bottom-nav-height) + 16px); }
+            .bottom-nav { display: flex; }
+            .profile-header { flex-direction: column; align-items: center; text-align: center; gap: 16px; }
+            .profile-stats { justify-content: center; gap: 20px; }
+            .profile-avatar { width: 90px; height: 90px; }
+            .teach-grow-grid { grid-template-columns: 1fr; }
+            .profile-actions { justify-content: center; }
+            .profile-actions .action-btn { flex: 0 1 auto; min-width: 100px; padding: 8px 16px; font-size: 0.8rem; }
+            .post-grid { gap: 4px; }
+            .post-modal { padding: 16px; }
+            .profile-topbar .topbar-title { font-size: 1rem; }
+            .qr-modal .qr-code { width: 150px; height: 150px; }
+            .profile-tabs button { font-size: 0.75rem; padding: 10px; }
+        }
+        
+        @media (max-width: 480px) {
+            .profile-avatar { width: 72px; height: 72px; }
+            .profile-stats .stat-number { font-size: 1.1rem; }
+            .profile-stats { gap: 14px; }
+            .profile-info .profile-name { font-size: 1.2rem; }
+            .profile-actions .action-btn { padding: 6px 12px; font-size: 0.75rem; min-width: 80px; }
+            .teach-grow-section { padding: 16px; }
+            .post-grid { gap: 2px; }
+            .post-modal { padding: 12px; }
+            .qr-modal .qr-code { width: 120px; height: 120px; }
+            .profile-tabs button { font-size: 0.7rem; padding: 8px; gap: 4px; }
+            .profile-tabs button i { font-size: 0.8rem; }
+        }
+        
+        @supports (padding: max(0px)) {
+            .bottom-nav { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+            .main-content { padding-bottom: max(16px, calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 16px)); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================
+    SIDEBAR
+    ============================================ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <img src="images/Gylogo.png" alt="Gymingle" onerror="this.onerror=null;this.src=window.GYMINGLE_LOGO_DATA_URI;">
+            <span>Gym<span class="logo-accent">ingle</span></span>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav">
+            <a href="dashboard.html" data-page="feed"><i class="fas fa-house"></i><span class="nav-label">Home</span></a>
+            <a href="search.html" data-page="search"><i class="fas fa-search"></i><span class="nav-label">Search</span></a>
+            <a href="mingle.html" data-page="mingle"><i class="fas fa-heart"></i><span class="nav-label">Mingle</span></a>
+            <a href="messages.html" data-page="messages"><i class="fas fa-paper-plane"></i><span class="nav-label">Messages</span></a>
+            <a href="notifications.html" data-page="tingles"><i class="fas fa-bell"></i><span class="nav-label">Tingles</span><span class="nav-badge" style="display:none">0</span></a>
+            <a href="create.html" data-page="create"><i class="fas fa-plus-square"></i><span class="nav-label">Create</span></a>
+            <a href="profile.html" class="active" data-page="profile"><i class="fas fa-user-circle"></i><span class="nav-label">Profile</span></a>
+            <!-- Removed "Saved" link from sidebar -->
+        </nav>
+        <div class="sidebar-bottom">
+            <button class="more-btn" id="moreBtn"><i class="fas fa-bars"></i><span>More</span></button>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- ============================================
+    MORE OVERLAY
+    ============================================ -->
+    <div class="more-overlay" id="moreOverlay">
+        <div class="more-menu">
+            <button class="more-menu-item" onclick="window.location.href='settings.html'"><i class="fas fa-gear"></i> Settings</button>
+            <button class="more-menu-item" onclick="window.location.href='settings.html#activity'"><i class="fas fa-clock"></i> Your Activity</button>
+            <!-- Removed "Saved" menu item -->
+            <button class="more-menu-item" id="themeToggleBtn"><i class="fas fa-moon" id="themeIcon"></i> <span id="themeLabel">Switch Appearance</span></button>
+            <button class="more-menu-item" onclick="window.location.href='settings.html#report'"><i class="fas fa-flag"></i> Report a Problem</button>
+            <div class="more-menu-divider"></div>
+            <button class="more-menu-item" onclick="window.location.href='settings.html#accounts'"><i class="fas fa-exchange-alt"></i> Switch Accounts</button>
+            <button class="more-menu-item" onclick="handleLogout()"><i class="fas fa-sign-out-alt menu-icon-accent"></i> Log Out</button>
+        </div>
+    </div>
+
+    <!-- ============================================
+    POST DETAIL MODAL
+    ============================================ -->
+    <div class="post-modal-overlay" id="postModalOverlay">
+        <div class="post-modal">
+            <div class="modal-header">
+                <h3>📷 Post</h3>
+                <button class="modal-close" onclick="closePostModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <img class="modal-image" id="modalImage" src="" alt="Post">
+            <div class="modal-caption" id="modalCaption">Post caption goes here...</div>
+            <div class="modal-stats">
+                <span><i class="fas fa-heart"></i> <span id="modalLikes">0</span></span>
+                <span><i class="fas fa-comment"></i> <span id="modalComments">0</span></span>
+                <span><i class="fas fa-share"></i> <span id="modalShares">0</span></span>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn edit" onclick="showToast('✏️ Edit post opened'); closePostModal();"><i class="fas fa-edit"></i> Edit</button>
+                <button class="modal-btn delete" onclick="deletePost();"><i class="fas fa-trash"></i> Delete</button>
+                <button class="modal-btn share" onclick="showToast('🔗 Share link copied');"><i class="fas fa-share"></i> Share</button>
+                <button class="modal-btn cancel" onclick="closePostModal();">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+    MAIN CONTENT
+    ============================================ -->
+    <main class="main-content" id="mainContent">
+        
+        <!-- PROFILE TOP BAR -->
+        <div class="profile-topbar">
+            <div class="topbar-left">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu"><i class="fas fa-bars"></i></button>
+                <span class="topbar-title" id="profileUsername">johndoe_fit</span>
+            </div>
+            <div class="topbar-right">
+                <button class="topbar-btn" onclick="window.location.href='settings.html'"><i class="fas fa-gear"></i></button>
+            </div>
+        </div>
+
+        <!-- PROFILE HEADER -->
+        <div class="profile-header">
+            <div class="profile-avatar-container">
+                <img class="profile-avatar" id="profileAvatar" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Profile">
+                <div class="profile-avatar-edit" onclick="showToast('📸 Change profile picture');"><i class="fas fa-camera"></i></div>
+            </div>
+            <div class="profile-stats">
+                <div class="stat-item"><div class="stat-number" id="postCount">12</div><div class="stat-label">Posts</div></div>
+                <div class="stat-item"><div class="stat-number" id="followerCount">156</div><div class="stat-label">Followers</div></div>
+                <div class="stat-item"><div class="stat-number" id="followingCount">89</div><div class="stat-label">Following</div></div>
+            </div>
+        </div>
+
+        <!-- PROFILE INFO -->
+        <div class="profile-info">
+            <div class="profile-name-row">
+                <span class="profile-name" id="profileName">John Doe</span>
+                <span class="profile-verified" title="Verified Profile"><i class="fas fa-check-circle"></i></span>
+                <span class="profile-age" id="profileAge">• 28 years old</span>
+            </div>
+            <div class="profile-bio" id="profileBio">💪 Fitness enthusiast | Bodybuilder | Helping others achieve their fitness goals 🏋️</div>
+            <div class="profile-hashtags" id="profileHashtags">
+                <span class="hashtag">#fitness</span>
+                <span class="hashtag">#bodybuilding</span>
+                <span class="hashtag">#gym</span>
+                <span class="hashtag">#nutrition</span>
+                <span class="hashtag">#motivation</span>
+            </div>
+        </div>
+
+        <!-- TEACH & GROW - Enhanced Card -->
+        <div class="teach-grow-section">
+            <div class="section-title"><i class="fas fa-graduation-cap"></i> Teach & Grow</div>
+            <div class="teach-grow-grid">
+                <div class="tg-item">
+                    <div class="tg-label"><i class="fas fa-chalkboard-teacher"></i> Teach</div>
+                    <div class="tg-values" id="teachValues">
+                        <span class="tg-tag">🏋️ Gym Training</span>
+                        <span class="tg-tag">🥗 Diet Planning</span>
+                        <span class="tg-tag">🧘 Yoga</span>
+                        <span class="tg-tag">💪 Bodybuilding</span>
+                    </div>
+                </div>
+                <div class="tg-item">
+                    <div class="tg-label"><i class="fas fa-graduation-cap"></i> Learn</div>
+                    <div class="tg-values" id="learnValues">
+                        <span class="tg-tag">🏃 CrossFit</span>
+                        <span class="tg-tag">🥋 Martial Arts</span>
+                        <span class="tg-tag">🧠 Nutrition Science</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROFILE LINKS -->
+        <div class="profile-links" id="profileLinks">
+            <a href="#" onclick="showToast('🌐 Website opened');"><i class="fas fa-globe"></i> myfitnessjourney.com</a>
+            <a href="#" onclick="showToast('📺 YouTube opened');"><i class="fab fa-youtube"></i> YouTube</a>
+            <a href="#" onclick="showToast('📸 Instagram opened');"><i class="fab fa-instagram"></i> Instagram</a>
+        </div>
+
+        <!-- ACTION BUTTONS -->
+        <div class="profile-actions">
+            <button class="action-btn primary" onclick="window.location.href='settings.html'"><i class="fas fa-edit"></i> Edit Profile</button>
+            <button class="action-btn secondary" onclick="shareProfile()"><i class="fas fa-share-alt"></i> Share Profile</button>
+        </div>
+
+        <!-- PROFILE TABS - Only Posts and Teach & Grow (Saved removed) -->
+        <div class="profile-tabs">
+    <button class="active" onclick="switchTab('posts')"><i class="fas fa-th"></i> Posts</button>
+    <button onclick="switchTab('teachgrow')"><i class="fas fa-graduation-cap"></i> Teach & Grow</button>
+    <button id="savedTabBtn" onclick="switchTab('saved')"><i class="far fa-bookmark"></i> Saved</button>
+</div>
+
+        <!-- POST GRID -->
+        <div id="postGridContainer">
+            <div class="post-grid" id="postGrid">
+                <!-- Posts rendered by JS -->
+            </div>
+        </div>
+
+        <!-- TEACH & GROW TAB CONTENT (hidden by default) -->
+        <div id="teachGrowContainer" style="display:none;">
+            <div class="teach-grow-tab-content">
+                <div class="tg-card">
+                    <div class="tg-card-title"><i class="fas fa-chalkboard-teacher"></i> What I Teach</div>
+                    <div class="tg-tags" id="teachTabTags">
+                        <span class="tg-tag">🏋️ Gym Training</span>
+                        <span class="tg-tag">🥗 Diet Planning</span>
+                        <span class="tg-tag">🧘 Yoga</span>
+                        <span class="tg-tag">💪 Bodybuilding</span>
+                    </div>
+                </div>
+                <div class="tg-card">
+                    <div class="tg-card-title"><i class="fas fa-graduation-cap"></i> What I Want to Learn</div>
+                    <div class="tg-tags" id="learnTabTags">
+                        <span class="tg-tag">🏃 CrossFit</span>
+                        <span class="tg-tag">🥋 Martial Arts</span>
+                        <span class="tg-tag">🧠 Nutrition Science</span>
+                        <div id="savedContainer" style="display:none;">
+                        <div class="post-grid" id="savedGrid"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </main>
+
+    <!-- ============================================
+    BOTTOM NAV
+    ============================================ -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="dashboard.html" data-page="feed" aria-label="Home"><i class="fas fa-house"></i></a>
+        <a href="mingle.html" data-page="mingle" aria-label="Mingle"><i class="fas fa-heart"></i></a>
+        <a href="create.html" data-page="create" class="nav-create" aria-label="Create"><i class="fas fa-plus"></i></a>
+        <a href="notifications.html" data-page="tingles" aria-label="Tingles"><i class="fas fa-bell"></i></a>
+        <a href="profile.html" class="active" data-page="profile" aria-label="Profile">
+            <img class="nav-profile active" src="https://ui-avatars.com/api/?name=John+Doe&background=F6B16E&color=fff&size=28" alt="Profile">
+        </a>
+    </nav>
+
+    <!-- ============================================
+    JAVASCRIPT
+    ============================================ -->
+    <script>
+        'use strict';
+
+        // ============================================
+        // INLINE LOGO FALLBACK
+        // ============================================
+        window.GYMINGLE_LOGO_DATA_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+            '<circle cx="32" cy="32" r="32" fill="%23F6B16E"/>' +
+            '<text x="32" y="41" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="%23262626">G</text>' +
+            '</svg>'
+        );
+
+        // ============================================
+        // STORAGE HELPER (Consistent with other pages)
+        // ============================================
+        const memoryStore = {};
+        let storageBackend = 'memory';
+        try {
+            const testKey = '__gymingle_test__';
+            window.localStorage.setItem(testKey, '1');
+            window.localStorage.removeItem(testKey);
+            storageBackend = 'local';
+        } catch (e) {
+            storageBackend = 'memory';
+        }
+
+        const AppStorage = {
+            get(key, fallback = null) {
+                if (storageBackend === 'local') {
+                    const raw = window.localStorage.getItem(key);
+                    if (raw === null) return fallback;
+                    try { return JSON.parse(raw); } catch (e) { return fallback; }
+                }
+                return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback;
+            },
+            set(key, value) {
+                if (storageBackend === 'local') {
+                    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore quota errors */ }
+                    return;
+                }
+                memoryStore[key] = value;
+            },
+            remove(key) {
+                if (storageBackend === 'local') {
+                    window.localStorage.removeItem(key);
+                    return;
+                }
+                delete memoryStore[key];
+            }
+        };
+
+        // ============================================
+        // THEME MANAGEMENT (GLOBAL & PERSISTENT)
+        // ============================================
+        let currentTheme = 'light';
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            currentTheme = theme;
+            
+            // Save to localStorage with consistent key
+            try {
+                localStorage.setItem('gymingle_theme', theme);
+            } catch (e) {}
+
+            // Update meta theme-color
+            const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+            if (metaThemeColor) {
+                metaThemeColor.content = theme === 'dark' ? '#0a0a0a' : '#fafafa';
+            }
+
+            // Update UI elements
+            const icon = document.getElementById('themeIcon');
+            const label = document.getElementById('themeLabel');
+
+            if (theme === 'dark') {
+                if (icon) icon.className = 'fas fa-sun';
+                if (label) label.textContent = 'Switch Appearance (Light)';
+            } else {
+                if (icon) icon.className = 'fas fa-moon';
+                if (label) label.textContent = 'Switch Appearance (Dark)';
+            }
+        }
+
+        function toggleTheme() {
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            applyTheme(newTheme);
+            showToast('🌓 Theme switched to ' + (newTheme === 'dark' ? 'Dark' : 'Light') + ' Mode');
+        }
+
+        // Initialize theme on load
+        function initTheme() {
+            const savedTheme = AppStorage.get('gymingle_theme', 'light');
+            // Check if theme was already set in the preload script
+            const htmlAttr = document.documentElement.getAttribute('data-theme');
+            if (htmlAttr && (htmlAttr === 'light' || htmlAttr === 'dark')) {
+                currentTheme = htmlAttr;
+                applyTheme(currentTheme);
+            } else {
+                applyTheme(savedTheme);
+            }
+            
+            // Listen for system preference changes
+            if (window.matchMedia) {
+                const darkModeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+                try {
+                    darkModeMedia.addEventListener('change', function(e) {
+                        // Only auto-switch if user hasn't manually set a theme
+                        const hasUserPreference = localStorage.getItem('gymingle_theme') !== null;
+                        if (!hasUserPreference) {
+                            applyTheme(e.matches ? 'dark' : 'light');
+                        }
+                    });
+                } catch (error) {
+                    // Fallback for older browsers
+                    darkModeMedia.addListener(function(e) {
+                        const hasUserPreference = localStorage.getItem('gymingle_theme') !== null;
+                        if (!hasUserPreference) {
+                            applyTheme(e.matches ? 'dark' : 'light');
+                        }
+                    });
+                }
+            }
+        }
+
+        // ============================================
+        // ESCAPE HTML
+        // ============================================
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // ============================================
+        // ============================================
+        let currentTab = 'posts';
+        let currentPostId = null;
+
+        // ============================================
+        // RENDER POST GRID
+        // ============================================
+        // ============================================
+        // SWITCH TAB (only posts and teachgrow now)
+        // ============================================
+       function switchTab(tab) {
+    currentTab = tab;
+
+    document.querySelectorAll('.profile-tabs button').forEach(btn => btn.classList.remove('active'));
+    const tabMap = { 'posts': 0, 'teachgrow': 1, 'saved': 2 };
+    const tabButtons = document.querySelectorAll('.profile-tabs button');
+    if (tabButtons[tabMap[tab]]) tabButtons[tabMap[tab]].classList.add('active');
+
+    const postGridContainer = document.getElementById('postGridContainer');
+    const teachGrowContainer = document.getElementById('teachGrowContainer');
+    const savedContainer = document.getElementById('savedContainer');
+
+    postGridContainer.style.display = tab === 'posts' ? 'block' : 'none';
+    teachGrowContainer.style.display = tab === 'teachgrow' ? 'block' : 'none';
+    if (savedContainer) savedContainer.style.display = tab === 'saved' ? 'block' : 'none';
+
+    if (tab === 'saved' && window.loadSavedPosts) window.loadSavedPosts();
+}
+        
+
+        // ============================================
+        // POST MODAL
+        // ============================================
+        function closePostModal() {
+            document.getElementById('postModalOverlay').classList.remove('active');
+        }
+
+        document.getElementById('postModalOverlay')?.addEventListener('click', function(e) {
+            if (e.target === this) closePostModal();
+        });
+
+        // ============================================
+        // SHARE PROFILE
+        // ============================================
+        function shareProfile() {
+            const link = window.location.href;
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Check out my Gymingle profile!',
+                    text: 'Join me on Gymingle - where fitness and connection meet! 💪',
+                    url: link
+                }).catch(() => {});
+            } else {
+                navigator.clipboard.writeText(link).then(() => {
+                    showToast('🔗 Profile link copied to clipboard!');
+                }).catch(() => {
+                    showToast('📱 Share this profile: ' + link);
+                });
+            }
+        }
+
+        // ============================================
+        // TOAST
+        // ============================================
+        function showToast(message, type = 'success') {
+            const existing = document.querySelector('.toast-notification');
+            if (existing) existing.remove();
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.innerHTML = `<div style="display:flex;align-items:center;gap:12px;justify-content:center;"><span style="font-size:1.2rem;">${type === 'success' ? '✅' : 'ℹ️'}</span><span>${escapeHtml(message)}</span></div>`;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        // ============================================
+        // MORE MENU
+        // ============================================
+        const moreBtn = document.getElementById('moreBtn');
+        const moreOverlay = document.getElementById('moreOverlay');
+        moreBtn?.addEventListener('click', function(e) { 
+            e.stopPropagation(); 
+            moreOverlay.classList.toggle('active'); 
+        });
+        moreOverlay?.addEventListener('click', function(e) { 
+            if (e.target === this) this.classList.remove('active'); 
+        });
+        document.addEventListener('keydown', function(e) { 
+            if (e.key === 'Escape') { 
+                moreOverlay?.classList.remove('active'); 
+                closeMobileSidebar();
+                closePostModal(); 
+            } 
+        });
+
+        // ============================================
+        // LOGOUT
+        // ============================================
+        function handleLogout() {
+            if (confirm('Are you sure you want to log out?')) {
+                AppStorage.remove('session');
+                showToast('👋 Logged out successfully');
+                setTimeout(() => { window.location.href = 'login.html'; }, 500);
+            }
+        }
+
+        // ============================================
+        // NAVIGATION - ALL PAGES CONNECTED
+        // ============================================
+        document.querySelectorAll('.sidebar-nav a, .bottom-nav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                const page = this.dataset.page;
+                if (page === 'profile') return;
+                const pageMap = {
+                    'feed': 'dashboard.html',
+                    'search': 'search.html',
+                    'mingle': 'mingle.html',
+                    'messages': 'messages.html',
+                    'tingles': 'notifications.html',
+                    'create': 'create.html',
+                    'profile': 'profile.html'
+                };
+                if (pageMap[page]) {
+                    window.location.href = pageMap[page];
+                } else {
+                    showToast(`Navigating to ${page}...`);
+                }
+            });
+        });
+
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+        function closeMobileSidebar() {
+            document.getElementById('sidebar')?.classList.remove('mobile-open');
+            sidebarBackdrop?.classList.remove('active');
+        }
+
+        mobileMenuBtn?.addEventListener('click', function (e) {
+            e.stopPropagation();
+            document.getElementById('sidebar')?.classList.toggle('mobile-open');
+            sidebarBackdrop?.classList.toggle('active');
+        });
+
+        sidebarBackdrop?.addEventListener('click', closeMobileSidebar);
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeMobileSidebar();
+            }
+        });
+
+        // ============================================
+        // THEME TOGGLE BUTTON
+        // ============================================
+        document.getElementById('themeToggleBtn')?.addEventListener('click', toggleTheme);
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize theme first
+            initTheme();
+            
+            // Then render profile content
+            
+            console.log('👤 Profile screen loaded!');
+            console.log('🌓 Theme:', currentTheme);
+            console.log('💾 Storage backend:', storageBackend);
+        });
+
+        // ============================================
+        // EXPOSE FUNCTIONS
+        // ============================================
+        window.showToast = showToast;
+        window.handleLogout = handleLogout;
+        window.toggleTheme = toggleTheme;
+        window.switchTab = switchTab;
+        window.closePostModal = closePostModal;
+        window.shareProfile = shareProfile;
+    </script>
+
+    <script src="js/config.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/unread-badge.js"></script>
+    <script src="js/profile-sync.js"></script>
+    <script src="js/saved-sync.js"></script>
+
+</body>
+</html>

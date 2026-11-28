@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Gymingle – Tingles</title>
+
+    <!-- SEO Meta -->
+    <meta name="description" content="Your notifications on Gymingle - stay updated with all your Tingles.">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="images/Gylogo.png">
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- =============================================
+    CRITICAL: Prevent Theme Flicker - Apply theme before render
+    ============================================= -->
+    <script>
+        (function() {
+            try {
+                // Check localStorage for saved theme (using consistent key)
+                const savedTheme = localStorage.getItem('gymingle_theme');
+                if (savedTheme === 'light' || savedTheme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                    // Also update meta theme-color for mobile
+                    if (savedTheme === 'dark') {
+                        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0a0a0a');
+                    } else {
+                        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#fafafa');
+                    }
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0a0a0a');
+                }
+            } catch (e) {
+                // Ignore localStorage errors in sandboxed environments
+            }
+        })();
+    </script>
+
+    <style>
+        /* ============================================
+           CSS VARIABLES & RESET
+           ============================================ */
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #fafafa;
+            --bg-card: #ffffff;
+            --bg-sidebar: #ffffff;
+            --bg-input: #f0f0f0;
+            --text-primary: #262626;
+            --text-secondary: #8e8e8e;
+            --text-muted: #a0a0a0;
+            --border-color: #dbdbdb;
+            --border-light: #efefef;
+            --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.12);
+            --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.16);
+            --accent: #F6B16E;
+            --accent-dark: #e09545;
+            --accent-light: rgba(246, 177, 110, 0.12);
+            --like-red: #ed4956;
+            --blue: #0095f6;
+            --success: #10b981;
+            --gold: #f59e0b;
+            --danger: #ef4444;
+
+            --sidebar-width: 240px;
+            --sidebar-collapsed: 72px;
+            --bottom-nav-height: 56px;
+
+            --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --font-heading: 'Montserrat', 'Inter', sans-serif;
+
+            --transition-fast: 0.2s ease;
+            --transition-med: 0.3s ease;
+            --transition-slow: 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        /* Theme Transition Styles */
+        * {
+            transition: background-color 0.3s ease, 
+                        color 0.3s ease, 
+                        border-color 0.3s ease, 
+                        box-shadow 0.3s ease,
+                        transform 0.2s ease;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #121212;
+            --bg-card: #1a1a1a;
+            --bg-sidebar: #121212;
+            --bg-input: #2a2a2a;
+            --text-primary: #f5f5f5;
+            --text-secondary: #a8a8a8;
+            --text-muted: #777777;
+            --border-color: #2a2a2a;
+            --border-light: #222222;
+            --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.5);
+            --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            font-family: var(--font-primary);
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-secondary);
+        }
+
+        /* ============================================
+           SIDEBAR
+           ============================================ */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            padding: 20px 12px 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px 16px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+
+        .sidebar-logo img {
+            height: 32px;
+            width: auto;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        .sidebar-logo span {
+            font-family: var(--font-heading);
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+            white-space: nowrap;
+        }
+        .sidebar-logo .logo-accent {
+            color: var(--accent);
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all var(--transition-fast);
+            position: relative;
+            white-space: nowrap;
+            outline-offset: -2px;
+        }
+
+        .sidebar-nav a:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .sidebar-nav a:hover {
+            background-color: var(--accent-light);
+        }
+        .sidebar-nav a.active {
+            background-color: var(--accent-light);
+            font-weight: 600;
+        }
+        .sidebar-nav a.active::before {
+            content: '';
+            position: absolute;
+            left: -12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 24px;
+            background: var(--accent);
+            border-radius: 0 4px 4px 0;
+        }
+        .sidebar-nav a i {
+            font-size: 1.3rem;
+            width: 24px;
+            text-align: center;
+            color: var(--text-secondary);
+            transition: color var(--transition-fast);
+            flex-shrink: 0;
+        }
+        .sidebar-nav a.active i,
+        .sidebar-nav a:hover i {
+            color: var(--accent);
+        }
+        .sidebar-nav a .nav-label {
+            flex: 1;
+        }
+        .sidebar-nav a .nav-badge {
+            background: var(--like-red);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 50px;
+            min-width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .sidebar-bottom {
+            padding: 16px 0 20px;
+            border-top: 1px solid var(--border-color);
+            margin-top: auto;
+            flex-shrink: 0;
+        }
+
+        .sidebar-bottom .more-btn {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            background: none;
+            border: none;
+            width: 100%;
+            font-family: var(--font-primary);
+            outline-offset: -2px;
+        }
+
+        .sidebar-bottom .more-btn:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .sidebar-bottom .more-btn:hover {
+            background-color: var(--accent-light);
+        }
+        .sidebar-bottom .more-btn i {
+            font-size: 1.3rem;
+            width: 24px;
+            text-align: center;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        /* ============================================
+           MORE MENU
+           ============================================ */
+        .more-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        .more-overlay.active {
+            display: flex;
+        }
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .more-menu {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 16px 0;
+            min-width: 300px;
+            max-width: 400px;
+            width: 90vw;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            animation: slideUp 0.25s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .more-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 24px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background var(--transition-fast);
+            border: none;
+            background: none;
+            width: 100%;
+            font-family: var(--font-primary);
+            text-align: left;
+            outline-offset: -2px;
+        }
+
+        .more-menu-item:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: -2px;
+        }
+
+        .more-menu-item:hover {
+            background: var(--accent-light);
+        }
+        .more-menu-item i {
+            width: 20px;
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+        .more-menu-item .menu-icon-accent {
+            color: var(--accent);
+        }
+        .more-menu-divider {
+            height: 1px;
+            background: var(--border-color);
+            margin: 8px 16px;
+        }
+
+        /* ============================================
+           MAIN CONTENT
+           ============================================ */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 0 20px 20px;
+            min-height: 100vh;
+            transition: margin-left 0.3s ease, background-color 0.3s ease;
+        }
+
+        /* ============================================
+           TINGLES TOP BAR - IMPROVED
+           ============================================ */
+        .tingles-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            position: sticky;
+            top: 0;
+            background: var(--bg-secondary);
+            z-index: 50;
+            transition: background 0.3s ease;
+        }
+
+        .tingles-topbar .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .tingles-topbar .topbar-left .back-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: all var(--transition-fast);
+            outline-offset: -2px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .tingles-topbar .topbar-left .back-btn:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .tingles-topbar .topbar-left .back-btn:hover {
+            color: var(--text-primary);
+            background: var(--accent-light);
+            transform: scale(1.05);
+        }
+
+        .tingles-topbar .topbar-left .back-btn:active {
+            transform: scale(0.92);
+        }
+
+        .tingles-topbar .topbar-left .topbar-title {
+            font-family: var(--font-heading);
+            font-size: 1.3rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tingles-topbar .topbar-left .topbar-title .bell-wrapper {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            color: var(--accent);
+            font-size: 1.2rem;
+        }
+
+        /* ============================================
+           BELL ANIMATION - Gentle ring + pulse
+           ============================================ */
+        .tingles-topbar .topbar-left .topbar-title .bell-wrapper .fa-bell {
+            display: inline-block;
+            animation: bellGentle 3s ease-in-out infinite;
+            transform-origin: top center;
+        }
+
+        @keyframes bellGentle {
+            0%,
+            80%,
+            100% {
+                transform: rotate(0deg) scale(1);
+            }
+            82% {
+                transform: rotate(6deg) scale(1.08);
+            }
+            84% {
+                transform: rotate(-6deg) scale(1.08);
+            }
+            86% {
+                transform: rotate(4deg) scale(1.04);
+            }
+            88% {
+                transform: rotate(-3deg) scale(1.02);
+            }
+            90% {
+                transform: rotate(2deg) scale(1);
+            }
+            92% {
+                transform: rotate(-1deg) scale(1);
+            }
+            94% {
+                transform: rotate(0deg) scale(1);
+            }
+        }
+
+        /* Small pulse ring behind the bell */
+        .tingles-topbar .topbar-left .topbar-title .bell-wrapper::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            border: 2px solid var(--accent);
+            opacity: 0;
+            animation: bellPulse 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes bellPulse {
+            0%,
+            78%,
+            100% {
+                opacity: 0;
+                transform: scale(1);
+            }
+            80% {
+                opacity: 0.6;
+                transform: scale(1.3);
+            }
+            85% {
+                opacity: 0;
+                transform: scale(1.6);
+            }
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            .tingles-topbar .topbar-left .topbar-title .bell-wrapper .fa-bell {
+                animation: none;
+            }
+            .tingles-topbar .topbar-left .topbar-title .bell-wrapper::after {
+                animation: none;
+                display: none;
+            }
+        }
+
+        .tingles-topbar .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tingles-topbar .topbar-right .filter-chip {
+            padding: 6px 16px;
+            border-radius: 50px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-family: var(--font-primary);
+            outline-offset: -2px;
+        }
+
+        .tingles-topbar .topbar-right .filter-chip:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .tingles-topbar .topbar-right .filter-chip:hover {
+            border-color: var(--accent);
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+
+        .tingles-topbar .topbar-right .filter-chip.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(246, 177, 110, 0.25);
+        }
+
+        .tingles-topbar .topbar-right .filter-chip:active {
+            transform: scale(0.95);
+        }
+
+        /* ============================================
+           NOTIFICATIONS LIST
+           ============================================ */
+        .notifications-list {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding-top: 8px;
+        }
+
+        .notif-section {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .notif-section .section-header {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 0 4px 10px 4px;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        /* ============================================
+           NOTIFICATION ITEM - IMPROVED
+           ============================================ */
+        .notification-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px 16px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid transparent;
+            transition: all var(--transition-med);
+            animation: notifFadeIn 0.4s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+            opacity: 0;
+            transform: translateY(6px);
+            cursor: default;
+            position: relative;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .notification-item:hover {
+            border-color: var(--accent);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        /* Unread state - subtle accent border + background */
+        .notification-item.unread {
+            background: var(--accent-light);
+            border-color: rgba(246, 177, 110, 0.25);
+            border-left: 3px solid var(--accent);
+        }
+
+        .notification-item.unread::before {
+            content: '';
+            position: absolute;
+            left: -1px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 24px;
+            background: var(--accent);
+            border-radius: 0 3px 3px 0;
+        }
+
+        /* Unread dot indicator */
+        .notification-item .unread-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            flex-shrink: 0;
+            margin-top: 6px;
+            animation: dotPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes dotPulse {
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.5;
+                transform: scale(0.8);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .notification-item .unread-dot {
+                animation: none;
+            }
+        }
+
+        .notification-item:nth-child(1) {
+            animation-delay: 0.02s;
+        }
+        .notification-item:nth-child(2) {
+            animation-delay: 0.05s;
+        }
+        .notification-item:nth-child(3) {
+            animation-delay: 0.08s;
+        }
+        .notification-item:nth-child(4) {
+            animation-delay: 0.11s;
+        }
+        .notification-item:nth-child(5) {
+            animation-delay: 0.14s;
+        }
+        .notification-item:nth-child(6) {
+            animation-delay: 0.17s;
+        }
+        .notification-item:nth-child(7) {
+            animation-delay: 0.20s;
+        }
+        .notification-item:nth-child(8) {
+            animation-delay: 0.23s;
+        }
+        .notification-item:nth-child(9) {
+            animation-delay: 0.26s;
+        }
+        .notification-item:nth-child(10) {
+            animation-delay: 0.29s;
+        }
+
+        @keyframes notifFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .notification-item .notif-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 2px solid var(--border-color);
+            transition: border-color var(--transition-fast);
+        }
+
+        .notification-item:hover .notif-avatar {
+            border-color: var(--accent);
+        }
+
+        .notification-item .notif-avatar.group-avatar {
+            border-radius: 12px;
+        }
+
+        .notification-item .notif-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .notification-item .notif-content .notif-text {
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            line-height: 1.5;
+        }
+
+        .notification-item .notif-content .notif-text strong {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .notification-item .notif-content .notif-text .notif-highlight {
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .notification-item .notif-content .notif-text .group-name {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .notification-item .notif-content .notif-message-preview {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            padding: 6px 14px;
+            background: var(--bg-input);
+            border-radius: 10px;
+            display: inline-block;
+            max-width: 90%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: background var(--transition-fast);
+        }
+
+        .notification-item:hover .notif-content .notif-message-preview {
+            background: var(--accent-light);
+        }
+
+        .notification-item .notif-content .notif-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 5px;
+            display: block;
+            letter-spacing: 0.2px;
+        }
+
+        .notification-item .notif-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .notification-item .notif-actions .notif-btn {
+            padding: 5px 16px;
+            border-radius: 50px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-family: var(--font-primary);
+            outline-offset: -2px;
+        }
+
+        .notification-item .notif-actions .notif-btn:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .notification-item .notif-actions .notif-btn.follow-back {
+            background: var(--accent);
+            color: var(--text-primary);
+        }
+
+        .notification-item .notif-actions .notif-btn.follow-back:hover {
+            background: var(--accent-dark);
+            transform: scale(1.05);
+            box-shadow: 0 2px 12px rgba(246, 177, 110, 0.3);
+        }
+
+        .notification-item .notif-actions .notif-btn.follow-back:active {
+            transform: scale(0.95);
+        }
+
+        .notification-item .notif-actions .notif-btn.follow-back.following {
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            cursor: default;
+        }
+
+        .notification-item .notif-actions .notif-btn.comment-like {
+            background: none;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            padding: 4px 6px;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .notification-item .notif-actions .notif-btn.comment-like:hover {
+            color: var(--like-red);
+            transform: scale(1.15);
+            background: rgba(237, 73, 86, 0.08);
+        }
+
+        .notification-item .notif-actions .notif-btn.comment-like:active {
+            transform: scale(0.9);
+        }
+
+        .notification-item .notif-actions .notif-btn.comment-like.liked {
+            color: var(--like-red);
+        }
+
+        .notification-item .notif-thumb {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            object-fit: cover;
+            flex-shrink: 0;
+            border: 1px solid var(--border-color);
+            transition: all var(--transition-fast);
+        }
+
+        .notification-item:hover .notif-thumb {
+            transform: scale(1.04);
+            border-color: var(--accent);
+        }
+
+        /* ============================================
+           NOTIFICATION TYPE ICONS
+           ============================================ */
+        .notification-item .notif-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1rem;
+            color: white;
+            transition: transform var(--transition-fast);
+        }
+
+        .notification-item:hover .notif-icon {
+            transform: scale(1.06);
+        }
+
+        .notification-item .notif-icon.group-icon {
+            background: var(--accent);
+        }
+
+        .notification-item .notif-icon.like-icon {
+            background: var(--like-red);
+        }
+
+        .notification-item .notif-icon.follow-icon {
+            background: var(--blue);
+        }
+
+        .notification-item .notif-icon.comment-icon {
+            background: var(--success);
+        }
+
+        .notification-item .notif-icon.mention-icon {
+            background: var(--gold);
+        }
+
+        .notification-item .notif-icon.story-icon {
+            background: #8b5cf6;
+        }
+
+        /* ============================================
+           EMPTY STATE - IMPROVED
+           ============================================ */
+        .empty-state {
+            text-align: center;
+            padding: 70px 20px;
+            color: var(--text-secondary);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .empty-state .empty-icon {
+            font-size: 4rem;
+            color: var(--text-muted);
+            margin-bottom: 18px;
+            display: block;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+            font-family: var(--font-heading);
+        }
+
+        .empty-state p {
+            font-size: 0.95rem;
+            max-width: 400px;
+            margin: 0 auto;
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+
+        .empty-state .empty-action {
+            margin-top: 16px;
+            padding: 10px 32px;
+            border: none;
+            border-radius: 50px;
+            background: var(--accent);
+            color: var(--text-primary);
+            font-weight: 600;
+            cursor: pointer;
+            font-family: var(--font-primary);
+            font-size: 0.9rem;
+            transition: all var(--transition-fast);
+            outline-offset: -2px;
+        }
+
+        .empty-state .empty-action:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .empty-state .empty-action:hover {
+            background: var(--accent-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(246, 177, 110, 0.3);
+        }
+
+        .empty-state .empty-action:active {
+            transform: translateY(0) scale(0.97);
+        }
+
+        /* ============================================
+           SKELETON LOADING
+           ============================================ */
+        .skeleton-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px 16px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            animation: skeletonPulse 1.6s ease-in-out infinite;
+            margin-bottom: 4px;
+        }
+
+        @keyframes skeletonPulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .skeleton-item .skeleton-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--bg-input);
+            flex-shrink: 0;
+        }
+
+        .skeleton-item .skeleton-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .skeleton-item .skeleton-body .skeleton-line {
+            height: 12px;
+            background: var(--bg-input);
+            border-radius: 6px;
+            margin-bottom: 6px;
+        }
+
+        .skeleton-item .skeleton-body .skeleton-line.short {
+            width: 40%;
+        }
+
+        .skeleton-item .skeleton-body .skeleton-line.medium {
+            width: 65%;
+        }
+
+        .skeleton-item .skeleton-body .skeleton-line.long {
+            width: 85%;
+        }
+
+        .skeleton-item .skeleton-thumb {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: var(--bg-input);
+            flex-shrink: 0;
+        }
+
+        /* ============================================
+           BOTTOM NAV
+           ============================================ */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--bottom-nav-height);
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            display: none;
+            justify-content: space-around;
+            align-items: center;
+            padding: 4px 0 env(safe-area-inset-bottom, 4px);
+            z-index: 100;
+            transition: background-color 0.3s ease;
+        }
+
+        .bottom-nav a {
+            color: var(--text-secondary);
+            font-size: 1.4rem;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: all var(--transition-fast);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            outline-offset: -2px;
+        }
+
+        .bottom-nav a:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        .bottom-nav a:hover {
+            color: var(--text-primary);
+        }
+        .bottom-nav a.active {
+            color: var(--text-primary);
+        }
+        .bottom-nav .nav-profile {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid transparent;
+            transition: border var(--transition-fast);
+        }
+        .bottom-nav .nav-profile.active {
+            border-color: var(--accent);
+        }
+        .bottom-nav .nav-create {
+            background: var(--accent);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin-top: -12px;
+            box-shadow: 0 4px 12px rgba(246, 177, 110, 0.35);
+            transition: all var(--transition-fast);
+        }
+        .bottom-nav .nav-create:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(246, 177, 110, 0.5);
+        }
+        .bottom-nav .nav-create:active {
+            transform: scale(0.95);
+        }
+
+        /* ============================================
+           TOAST
+           ============================================ */
+        .toast-notification {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            padding: 12px 24px;
+            border-radius: 14px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            z-index: 9999;
+            font-family: var(--font-primary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            min-width: 200px;
+            max-width: 90vw;
+            text-align: center;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            opacity: 1;
+            animation: toastSlideUp 0.35s cubic-bezier(0.19, 1, 0.22, 1);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        @keyframes toastSlideUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px) scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0) scale(1);
+            }
+        }
+
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 90;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+
+        .sidebar-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar.mobile-open {
+            display: flex;
+            position: fixed;
+            width: min(320px, 85vw);
+            max-width: 320px;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            box-shadow: 4px 0 30px rgba(0, 0, 0, 0.15);
+            z-index: 100;
+            background: var(--bg-sidebar);
+        }
+
+        .sidebar.mobile-open .sidebar-logo span,
+        .sidebar.mobile-open .sidebar-nav a .nav-label,
+        .sidebar.mobile-open .sidebar-nav a .nav-badge,
+        .sidebar.mobile-open .sidebar-bottom .more-btn span {
+            display: inline-flex !important;
+        }
+
+        .sidebar.mobile-open .sidebar-nav a {
+            justify-content: flex-start;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            padding: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .mobile-menu-btn:hover {
+            background: var(--accent-light);
+        }
+
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: var(--sidebar-collapsed);
+                padding: 12px 8px 0;
+            }
+            .sidebar-logo span,
+            .sidebar-nav a .nav-label,
+            .sidebar-nav a .nav-badge,
+            .sidebar-bottom .more-btn span {
+                display: none;
+            }
+            .sidebar-nav a {
+                justify-content: center;
+                padding: 12px;
+            }
+            .sidebar-nav a i {
+                font-size: 1.5rem;
+                width: auto;
+            }
+            .sidebar-nav a.active::before {
+                display: none;
+            }
+            .sidebar-bottom .more-btn {
+                justify-content: center;
+                padding: 12px;
+            }
+            .sidebar-bottom .more-btn i {
+                font-size: 1.5rem;
+                width: auto;
+            }
+            .main-content {
+                margin-left: var(--sidebar-collapsed);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 0 12px calc(var(--bottom-nav-height) + 16px);
+            }
+            .bottom-nav {
+                display: flex;
+            }
+            .mobile-menu-btn {
+                display: inline-flex;
+            }
+            .tingles-topbar .topbar-left .topbar-title {
+                font-size: 1.1rem;
+            }
+            .tingles-topbar .topbar-left .topbar-title .bell-wrapper {
+                font-size: 1rem;
+            }
+            .notification-item {
+                padding: 12px 14px;
+                gap: 12px;
+            }
+            .notification-item .notif-avatar {
+                width: 38px;
+                height: 38px;
+            }
+            .notification-item .notif-thumb {
+                width: 38px;
+                height: 38px;
+            }
+            .notification-item .notif-content .notif-text {
+                font-size: 0.85rem;
+            }
+            .tingles-topbar .topbar-right .filter-chip {
+                font-size: 0.7rem;
+                padding: 4px 12px;
+            }
+            .notification-item .notif-icon {
+                width: 36px;
+                height: 36px;
+                font-size: 0.85rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .tingles-topbar .topbar-left .back-btn {
+                font-size: 1rem;
+                padding: 2px 6px;
+            }
+            .tingles-topbar .topbar-left .topbar-title {
+                font-size: 1rem;
+            }
+            .tingles-topbar .topbar-left .topbar-title .bell-wrapper {
+                font-size: 0.9rem;
+            }
+            .notification-item {
+                padding: 10px 12px;
+                gap: 10px;
+                border-radius: 12px;
+            }
+            .notification-item .notif-avatar {
+                width: 34px;
+                height: 34px;
+            }
+            .notification-item .notif-thumb {
+                width: 34px;
+                height: 34px;
+            }
+            .notification-item .notif-content .notif-text {
+                font-size: 0.8rem;
+            }
+            .notification-item .notif-actions .notif-btn {
+                font-size: 0.65rem;
+                padding: 3px 10px;
+            }
+            .notification-item .notif-actions .notif-btn.comment-like {
+                font-size: 1rem;
+                width: 30px;
+                height: 30px;
+            }
+            .notification-item .notif-icon {
+                width: 32px;
+                height: 32px;
+                font-size: 0.75rem;
+            }
+            .tingles-topbar .topbar-right .filter-chip {
+                font-size: 0.6rem;
+                padding: 3px 8px;
+            }
+            .empty-state .empty-icon {
+                font-size: 2.8rem;
+            }
+            .empty-state h3 {
+                font-size: 1.1rem;
+            }
+            .empty-state p {
+                font-size: 0.85rem;
+            }
+            .notification-item .unread-dot {
+                width: 6px;
+                height: 6px;
+            }
+            .notification-item .notif-content .notif-message-preview {
+                font-size: 0.75rem;
+                padding: 4px 10px;
+                max-width: 95%;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .tingles-topbar .topbar-left .topbar-title {
+                font-size: 0.9rem;
+            }
+            .tingles-topbar .topbar-left .topbar-title .bell-wrapper {
+                font-size: 0.8rem;
+            }
+            .notification-item .notif-avatar {
+                width: 30px;
+                height: 30px;
+            }
+            .notification-item .notif-thumb {
+                width: 30px;
+                height: 30px;
+            }
+            .notification-item .notif-content .notif-text {
+                font-size: 0.75rem;
+            }
+            .notification-item {
+                padding: 8px 10px;
+                gap: 8px;
+            }
+        }
+
+        @supports (padding: max(0px)) {
+            .bottom-nav {
+                padding-bottom: max(4px, env(safe-area-inset-bottom));
+            }
+            .main-content {
+                padding-bottom: max(16px, calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 16px));
+            }
+        }
+
+        /* Reduced motion override for all animations */
+        @media (prefers-reduced-motion: reduce) {
+            .notification-item {
+                animation: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+            }
+            .notification-item .unread-dot {
+                animation: none !important;
+            }
+            .toast-notification {
+                animation: none !important;
+            }
+            .more-menu {
+                animation: none !important;
+            }
+            * {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================
+    SIDEBAR
+    ============================================ -->
+    <aside class="sidebar" id="sidebar" role="navigation" aria-label="Main navigation">
+        <div class="sidebar-logo">
+            <img src="images/Gylogo.png" alt="Gymingle" onerror="this.onerror=null;this.src=window.GYMINGLE_LOGO_DATA_URI;">
+            <span>Gym<span class="logo-accent">ingle</span></span>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="Sidebar navigation">
+            <a href="dashboard.html" data-page="feed"><i class="fas fa-house" aria-hidden="true"></i><span class="nav-label">Home</span></a>
+            <a href="search.html" data-page="search"><i class="fas fa-search" aria-hidden="true"></i><span class="nav-label">Search</span></a>
+            <a href="mingle.html" data-page="mingle"><i class="fas fa-heart" aria-hidden="true"></i><span class="nav-label">Mingle</span></a>
+            <a href="messages.html" data-page="messages"><i class="fas fa-paper-plane" aria-hidden="true"></i><span class="nav-label">Messages</span></a>
+            <a href="notifications.html" class="active" data-page="tingles" aria-current="page"><i class="fas fa-bell" aria-hidden="true"></i><span class="nav-label">Tingles</span><span class="nav-badge" style="display:none">0</span></a>
+            <a href="create.html" data-page="create"><i class="fas fa-plus-square" aria-hidden="true"></i><span class="nav-label">Create</span></a>
+            <a href="profile.html" data-page="profile"><i class="fas fa-user-circle" aria-hidden="true"></i><span class="nav-label">Profile</span></a>
+        </nav>
+        <div class="sidebar-bottom">
+            <button class="more-btn" id="moreBtn" aria-label="More menu"><i class="fas fa-bars" aria-hidden="true"></i><span>More</span></button>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- ============================================
+    MORE OVERLAY
+    ============================================ -->
+    <div class="more-overlay" id="moreOverlay" role="dialog" aria-modal="true" aria-label="More menu">
+        <div class="more-menu">
+            <button class="more-menu-item" onclick="window.location.href='settings.html'"><i class="fas fa-gear" aria-hidden="true"></i> Settings</button>
+            <button class="more-menu-item" onclick="window.location.href='settings.html#activity'"><i class="fas fa-clock" aria-hidden="true"></i> Your Activity</button>
+            <button class="more-menu-item" onclick="window.location.href='profile.html#saved'"><i class="fas fa-bookmark" aria-hidden="true"></i> Saved</button>
+            <button class="more-menu-item" id="themeToggleBtn"><i class="fas fa-moon" id="themeIcon" aria-hidden="true"></i> <span id="themeLabel">Switch Appearance</span></button>
+            <button class="more-menu-item" onclick="window.location.href='settings.html#report'"><i class="fas fa-flag" aria-hidden="true"></i> Report a Problem</button>
+            <div class="more-menu-divider"></div>
+            <button class="more-menu-item" onclick="window.location.href='settings.html#accounts'"><i class="fas fa-exchange-alt" aria-hidden="true"></i> Switch Accounts</button>
+            <button class="more-menu-item" onclick="handleLogout()"><i class="fas fa-sign-out-alt menu-icon-accent" aria-hidden="true"></i> Log Out</button>
+        </div>
+    </div>
+
+    <!-- ============================================
+    MAIN CONTENT
+    ============================================ -->
+    <main class="main-content" id="mainContent">
+
+        <!-- TINGLES TOP BAR - IMPROVED with Back Button -->
+        <div class="tingles-topbar">
+            <div class="topbar-left">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu"><i class="fas fa-bars" aria-hidden="true"></i></button>
+                <button class="back-btn" onclick="goHome()" aria-label="Go back to Home"><i class="fas fa-arrow-left" aria-hidden="true"></i></button>
+                <span class="topbar-title">
+                    <span class="bell-wrapper" aria-hidden="true">
+                        <i class="fas fa-bell"></i>
+                    </span>
+                    Tingles
+                </span>
+            </div>
+            <div class="topbar-right">
+                <button class="filter-chip active" data-filter="all" onclick="filterNotifications('all')" aria-label="Show all notifications">All</button>
+                <button class="filter-chip" data-filter="unread" onclick="filterNotifications('unread')" aria-label="Show unread notifications only">Unread</button>
+            </div>
+        </div>
+
+        <!-- NOTIFICATIONS LIST -->
+        <div class="notifications-list" id="notificationsList">
+            <!-- Notifications rendered by JS -->
+        </div>
+
+    </main>
+
+    <!-- ============================================
+    BOTTOM NAV
+    ============================================ -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Mobile navigation">
+        <a href="dashboard.html" data-page="feed" aria-label="Home"><i class="fas fa-house" aria-hidden="true"></i></a>
+        <a href="mingle.html" data-page="mingle" aria-label="Mingle"><i class="fas fa-heart" aria-hidden="true"></i></a>
+        <a href="create.html" data-page="create" class="nav-create" aria-label="Create"><i class="fas fa-plus" aria-hidden="true"></i></a>
+        <a href="notifications.html" class="active" data-page="tingles" aria-label="Tingles"><i class="fas fa-bell" aria-hidden="true"></i></a>
+        <a href="profile.html" data-page="profile" aria-label="Profile">
+            <img class="nav-profile" src="https://ui-avatars.com/api/?name=John+Doe&background=F6B16E&color=fff&size=28" alt="Profile">
+        </a>
+    </nav>
+
+    <!-- ============================================
+    JAVASCRIPT
+    ============================================ -->
+    <script>
+        'use strict';
+
+        // ============================================
+        // INLINE LOGO FALLBACK
+        // ============================================
+        window.GYMINGLE_LOGO_DATA_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+            '<circle cx="32" cy="32" r="32" fill="%23F6B16E"/>' +
+            '<text x="32" y="41" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="%23262626">G</text>' +
+            '</svg>'
+        );
+
+        // ============================================
+        // STORAGE HELPER (Consistent with other pages)
+        // ============================================
+        const memoryStore = {};
+        let storageBackend = 'memory';
+        try {
+            const testKey = '__gymingle_test__';
+            window.localStorage.setItem(testKey, '1');
+            window.localStorage.removeItem(testKey);
+            storageBackend = 'local';
+        } catch (e) {
+            storageBackend = 'memory';
+        }
+
+        const AppStorage = {
+            get(key, fallback = null) {
+                if (storageBackend === 'local') {
+                    const raw = window.localStorage.getItem(key);
+                    if (raw === null) return fallback;
+                    try { return JSON.parse(raw); } catch (e) { return fallback; }
+                }
+                return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback;
+            },
+            set(key, value) {
+                if (storageBackend === 'local') {
+                    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore quota errors */ }
+                    return;
+                }
+                memoryStore[key] = value;
+            },
+            remove(key) {
+                if (storageBackend === 'local') {
+                    window.localStorage.removeItem(key);
+                    return;
+                }
+                delete memoryStore[key];
+            }
+        };
+
+        // ============================================
+        // THEME MANAGEMENT (GLOBAL & PERSISTENT)
+        // ============================================
+        let currentTheme = 'light';
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            currentTheme = theme;
+            
+            // Save to localStorage with consistent key
+            try {
+                localStorage.setItem('gymingle_theme', theme);
+            } catch (e) {}
+
+            // Update meta theme-color
+            const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+            if (metaThemeColor) {
+                metaThemeColor.content = theme === 'dark' ? '#0a0a0a' : '#fafafa';
+            }
+
+            // Update UI elements
+            const icon = document.getElementById('themeIcon');
+            const label = document.getElementById('themeLabel');
+
+            if (theme === 'dark') {
+                if (icon) icon.className = 'fas fa-sun';
+                if (label) label.textContent = 'Switch Appearance (Light)';
+            } else {
+                if (icon) icon.className = 'fas fa-moon';
+                if (label) label.textContent = 'Switch Appearance (Dark)';
+            }
+        }
+
+        function toggleTheme() {
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            applyTheme(newTheme);
+            showToast('🌓 Theme switched to ' + (newTheme === 'dark' ? 'Dark' : 'Light') + ' Mode');
+        }
+
+        // Initialize theme on load
+        function initTheme() {
+            const savedTheme = AppStorage.get('gymingle_theme', 'light');
+            // Check if theme was already set in the preload script
+            const htmlAttr = document.documentElement.getAttribute('data-theme');
+            if (htmlAttr && (htmlAttr === 'light' || htmlAttr === 'dark')) {
+                currentTheme = htmlAttr;
+                applyTheme(currentTheme);
+            } else {
+                applyTheme(savedTheme);
+            }
+            
+            // Listen for system preference changes
+            if (window.matchMedia) {
+                const darkModeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+                try {
+                    darkModeMedia.addEventListener('change', function(e) {
+                        // Only auto-switch if user hasn't manually set a theme
+                        const hasUserPreference = localStorage.getItem('gymingle_theme') !== null;
+                        if (!hasUserPreference) {
+                            applyTheme(e.matches ? 'dark' : 'light');
+                        }
+                    });
+                } catch (error) {
+                    // Fallback for older browsers
+                    darkModeMedia.addListener(function(e) {
+                        const hasUserPreference = localStorage.getItem('gymingle_theme') !== null;
+                        if (!hasUserPreference) {
+                            applyTheme(e.matches ? 'dark' : 'light');
+                        }
+                    });
+                }
+            }
+        }
+
+        // ============================================
+        // ESCAPE HTML
+        // ============================================
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // ============================================
+        // Notifications are loaded from the database by js/notifications-sync.js
+        let allNotifications = [];
+
+        let currentFilter = 'all';
+
+        // ============================================
+        // GROUP NOTIFICATIONS BY DATE
+        // ============================================
+        function groupNotifications(notifs) {
+            const now = Date.now();
+            const today = new Date().setHours(0, 0, 0, 0);
+            const yesterday = today - 86400000;
+            const thisWeek = today - 604800000;
+
+            const groups = {
+                today: [],
+                yesterday: [],
+                thisWeek: [],
+                older: []
+            };
+
+            notifs.forEach(n => {
+                if (n.timestamp >= today) {
+                    groups.today.push(n);
+                } else if (n.timestamp >= yesterday) {
+                    groups.yesterday.push(n);
+                } else if (n.timestamp >= thisWeek) {
+                    groups.thisWeek.push(n);
+                } else {
+                    groups.older.push(n);
+                }
+            });
+
+            return groups;
+        }
+
+        // ============================================
+        // RENDER SKELETON LOADING
+        // ============================================
+        function renderSkeletons() {
+            const container = document.getElementById('notificationsList');
+            let html = '';
+            for (let i = 0; i < 5; i++) {
+                html += `
+                    <div class="skeleton-item">
+                        <div class="skeleton-avatar"></div>
+                        <div class="skeleton-body">
+                            <div class="skeleton-line long"></div>
+                            <div class="skeleton-line medium"></div>
+                            <div class="skeleton-line short"></div>
+                        </div>
+                        <div class="skeleton-thumb"></div>
+                    </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        // ============================================
+        // RENDER NOTIFICATIONS
+        // ============================================
+        function renderNotifications(filter = 'all', showSkeleton = false) {
+            const container = document.getElementById('notificationsList');
+
+            if (showSkeleton) {
+                renderSkeletons();
+                return;
+            }
+
+            let filtered = allNotifications;
+
+            if (filter === 'unread') {
+                filtered = allNotifications.filter(n => !n.read);
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <span class="empty-icon"><i class="fas fa-bell-slash" aria-hidden="true"></i></span>
+                        <h3>No Tingles yet</h3>
+                        <p>When someone likes, comments, follows you, or posts in a group, it'll appear here.</p>
+                        <button class="empty-action" onclick="goHome()">Go to Home</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const grouped = groupNotifications(filtered);
+            const sections = [];
+
+            if (grouped.today.length) sections.push({ label: 'Today', items: grouped.today });
+            if (grouped.yesterday.length) sections.push({ label: 'Yesterday', items: grouped.yesterday });
+            if (grouped.thisWeek.length) sections.push({ label: 'This Week', items: grouped.thisWeek });
+            if (grouped.older.length) sections.push({ label: 'Older', items: grouped.older });
+
+            let html = '';
+            sections.forEach(section => {
+                html += `<div class="notif-section"><div class="section-header">${section.label}</div>`;
+                section.items.forEach(notif => {
+                    html += renderNotificationItem(notif);
+                });
+                html += `</div>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderNotificationItem(notif) {
+            const isFollow = notif.type === 'follow';
+            const isGroup = notif.type === 'group_message';
+            const isComment = notif.type === 'comment';
+            const isLike = notif.type === 'like';
+            const isMention = notif.type === 'mention';
+            const isStory = notif.type === 'story';
+            const unreadClass = notif.read ? '' : 'unread';
+            const unreadDot = notif.read ? '' :
+                `<span class="unread-dot" aria-hidden="true"></span>`;
+
+            let contentHtml = '';
+            let iconHtml = '';
+            let actionsHtml = '';
+            let thumbHtml = '';
+            let iconClass = '';
+
+            // Determine icon class based on type
+            if (isGroup) iconClass = 'group-icon';
+            else if (isLike) iconClass = 'like-icon';
+            else if (isFollow) iconClass = 'follow-icon';
+            else if (isComment) iconClass = 'comment-icon';
+            else if (isMention) iconClass = 'mention-icon';
+            else if (isStory) iconClass = 'story-icon';
+
+            // Build icon
+            let iconFa = '';
+            if (isGroup) iconFa = 'fa-users';
+            else if (isLike) iconFa = 'fa-heart';
+            else if (isFollow) iconFa = 'fa-user-plus';
+            else if (isComment) iconFa = 'fa-comment';
+            else if (isMention) iconFa = 'fa-at';
+            else if (isStory) iconFa = 'fa-circle';
+
+            if (isGroup) {
+                contentHtml = `
+                    <span class="notif-text">
+                        <span class="group-name">${escapeHtml(notif.groupName)}</span>
+                        <span class="notif-highlight">${escapeHtml(notif.action)}</span>
+                    </span>
+                    <div class="notif-message-preview">${escapeHtml(notif.messagePreview)}</div>
+                `;
+                iconHtml = `<div class="notif-icon group-icon"><i class="fas fa-users" aria-hidden="true"></i></div>`;
+            } else if (isFollow) {
+                contentHtml = `
+                    <span class="notif-text">
+                        <strong>${escapeHtml(notif.userName)}</strong>
+                        <span class="notif-highlight">started following you</span>
+                    </span>
+                `;
+                iconHtml = `<div class="notif-icon follow-icon"><i class="fas fa-user-plus" aria-hidden="true"></i></div>`;
+                if (notif.followBack) {
+                    actionsHtml = `
+                        <button class="notif-btn follow-back" onclick="event.stopPropagation(); toggleFollow('${notif.id}')">
+                            Follow Back
+                        </button>
+                    `;
+                } else if (notif.followBack === false && notif.read) {
+                    actionsHtml = `
+                        <button class="notif-btn follow-back following" disabled>
+                            Following
+                        </button>
+                    `;
+                }
+            } else if (isComment) {
+                const commentText = notif.action.replace('commented on your post: ', '');
+                contentHtml = `
+                    <span class="notif-text">
+                        <strong>${escapeHtml(notif.userName)}</strong>
+                        <span>commented: "${escapeHtml(commentText)}"</span>
+                    </span>
+                `;
+                iconHtml = `<div class="notif-icon comment-icon"><i class="fas fa-comment" aria-hidden="true"></i></div>`;
+                const likedClass = notif.commentLiked ? 'liked' : '';
+                actionsHtml = `
+                    <button class="notif-btn comment-like ${likedClass}" onclick="event.stopPropagation(); toggleCommentLike('${notif.id}')" aria-label="Like comment">
+                        <i class="fas fa-heart" aria-hidden="true"></i>
+                    </button>
+                `;
+                if (notif.postThumb) {
+                    thumbHtml = `<img class="notif-thumb" src="${escapeHtml(notif.postThumb)}" alt="Post thumbnail">`;
+                }
+            } else if (isLike) {
+                contentHtml = `
+                    <span class="notif-text">
+                        <strong>${escapeHtml(notif.userName)}</strong>
+                        <span class="notif-highlight">liked your post</span>
+                    </span>
+                `;
+                iconHtml = `<div class="notif-icon like-icon"><i class="fas fa-heart" aria-hidden="true"></i></div>`;
+                if (notif.postThumb) {
+                    thumbHtml = `<img class="notif-thumb" src="${escapeHtml(notif.postThumb)}" alt="Post thumbnail">`;
+                }
+            } else if (isMention) {
+                const mentionText = notif.action.replace('mentioned you in a comment: ', '');
+                contentHtml = `
+                    <span class="notif-text">
+                        <strong>${escapeHtml(notif.userName)}</strong>
+                        <span class="notif-highlight">mentioned you</span>
+                        <span>in a comment: "${escapeHtml(mentionText)}"</span>
+                    </span>
+                `;
+                iconHtml = `<div class="notif-icon mention-icon"><i class="fas fa-at" aria-hidden="true"></i></div>`;
+                if (notif.postThumb) {
+                    thumbHtml = `<img class="notif-thumb" src="${escapeHtml(notif.postThumb)}" alt="Post thumbnail">`;
+                }
+            } else if (notif.type === 'message') {
+                contentHtml = `
+                    <span class="notif-text">
+                        <strong>${escapeHtml(notif.userName)}</strong>
+                        <span class="notif-highlight">sent you a message</span>
+                    </span>
+                    <div class="notif-message-preview">${escapeHtml(notif.messagePreview)}</div>
+                `;
+            } else if (notif.type === 'match') {
+                contentHtml = `
+                    <span class="notif-text">
+                        <strong>${escapeHtml(notif.userName)}</strong>
+                        <span class="notif-highlight">and you matched</span>
+                    </span>
+                `;
+            } else if (isStory) {
+                contentHtml = `
+                    <span class="notif-text">
+                        <strong>${escapeHtml(notif.userName)}</strong>
+                        <span class="notif-highlight">reacted to your story</span>
+                    </span>
+                `;
+                iconHtml = `<div class="notif-icon story-icon"><i class="fas fa-circle" aria-hidden="true"></i></div>`;
+            }
+
+            // For non-group, if no icon, use avatar
+            const avatarHtml = (isGroup) ? iconHtml :
+                (isFollow ? iconHtml :
+                    (isComment ? iconHtml :
+                        (isLike ? iconHtml :
+                            (isMention ? iconHtml :
+                                (isStory ? iconHtml :
+                                    `<img class="notif-avatar" src="${escapeHtml(notif.avatar)}" alt="${escapeHtml(notif.userName || notif.groupName)}">`
+                                )
+                            )
+                        )
+                    )
+                );
+
+            // For group, we use icon; for others we use avatar or icon
+            const displayAvatar = (isGroup || isFollow || isComment || isLike || isMention || isStory) ? avatarHtml :
+                `<img class="notif-avatar" src="${escapeHtml(notif.avatar)}" alt="${escapeHtml(notif.userName || notif.groupName)}">`;
+
+            return `
+                <div class="notification-item ${unreadClass}" onclick="handleNotifClick('${notif.id}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')handleNotifClick('${notif.id}')">
+                    ${displayAvatar}
+                    <div class="notif-content">
+                        ${contentHtml}
+                        <span class="notif-time">${escapeHtml(notif.time)}</span>
+                    </div>
+                    ${thumbHtml}
+                    <div class="notif-actions">
+                        ${actionsHtml}
+                        ${unreadDot}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ============================================
+        // NOTIFICATION INTERACTIONS
+        // ============================================
+        function handleNotifClick(notifId) {
+            const notif = allNotifications.find(n => n.id === notifId);
+            if (notif && !notif.read) {
+                notif.read = true;
+                // Re-render to update unread state
+                renderNotifications(currentFilter);
+            }
+            showToast(`📱 Opening ${notif ? notif.type : ''} notification...`);
+        }
+
+        function toggleFollow(notifId) {
+            const notif = allNotifications.find(n => n.id === notifId);
+            if (notif) {
+                notif.followBack = false;
+                showToast(`✅ You are now following ${notif.userName}`);
+                renderNotifications(currentFilter);
+            }
+        }
+
+        function toggleCommentLike(notifId) {
+            const notif = allNotifications.find(n => n.id === notifId);
+            if (notif) {
+                notif.commentLiked = !notif.commentLiked;
+                showToast(notif.commentLiked ? '❤️ Liked comment' : '💔 Unliked comment');
+                renderNotifications(currentFilter);
+            }
+        }
+
+        function filterNotifications(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                chip.classList.toggle('active', chip.dataset.filter === filter);
+            });
+            // Show skeleton briefly then render
+            renderNotifications(filter, true);
+            setTimeout(() => {
+                renderNotifications(filter);
+            }, 400);
+        }
+
+        // ============================================
+        // NAVIGATION - GO HOME
+        // ============================================
+        function goHome() {
+            window.location.href = 'dashboard.html';
+        }
+
+        // ============================================
+        // TOAST
+        // ============================================
+        function showToast(message) {
+            const existing = document.querySelector('.toast-notification');
+            if (existing) existing.remove();
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.setAttribute('role', 'alert');
+            toast.setAttribute('aria-live', 'polite');
+            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(-50%) translateY(10px)';
+                setTimeout(() => toast.remove(), 350);
+            }, 2800);
+        }
+
+        // ============================================
+        // MORE MENU
+        // ============================================
+        const moreBtn = document.getElementById('moreBtn');
+        const moreOverlay = document.getElementById('moreOverlay');
+        const sidebar = document.getElementById('sidebar');
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+        function closeMobileSidebar() {
+            sidebar?.classList.remove('mobile-open');
+            sidebarBackdrop?.classList.remove('active');
+        }
+
+        moreBtn?.addEventListener('click', function(e) {
+            e.stopPropagation();
+            moreOverlay.classList.toggle('active');
+        });
+        moreOverlay?.addEventListener('click', function(e) {
+            if (e.target === this) this.classList.remove('active');
+        });
+        mobileMenuBtn?.addEventListener('click', function(e) {
+            e.stopPropagation();
+            sidebar?.classList.toggle('mobile-open');
+            sidebarBackdrop?.classList.toggle('active');
+        });
+        sidebarBackdrop?.addEventListener('click', function() {
+            closeMobileSidebar();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                moreOverlay?.classList.remove('active');
+                closeMobileSidebar();
+            }
+        });
+
+        // ============================================
+        // LOGOUT
+        // ============================================
+        function handleLogout() {
+            if (confirm('Are you sure you want to log out?')) {
+                AppStorage.remove('session');
+                showToast('👋 Logged out successfully');
+                setTimeout(() => { window.location.href = 'login.html'; }, 500);
+            }
+        }
+
+        // ============================================
+        // NAVIGATION - ALL PAGES CONNECTED
+        // ============================================
+        document.querySelectorAll('.sidebar-nav a, .bottom-nav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                const page = this.dataset.page;
+                if (page === 'tingles') return;
+                const pageMap = {
+                    'profile': 'profile.html',
+                    'feed': 'dashboard.html',
+                    'search': 'search.html',
+                    'mingle': 'mingle.html',
+                    'messages': 'messages.html',
+                    'create': 'create.html',
+                    'tingles': 'notifications.html'
+                };
+                if (pageMap[page]) {
+                    window.location.href = pageMap[page];
+                } else {
+                    showToast(`Navigating to ${page}...`);
+                }
+            });
+        });
+
+        // ============================================
+        // THEME TOGGLE BUTTON
+        // ============================================
+        document.getElementById('themeToggleBtn')?.addEventListener('click', toggleTheme);
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize theme first
+            initTheme();
+
+            // Show skeleton then render
+            renderNotifications('all', true);
+            setTimeout(() => {
+                renderNotifications('all');
+            }, 500);
+
+            console.log('🔔 Tingles screen loaded!');
+            console.log('🌓 Theme:', currentTheme);
+            console.log('📬 Notifications count:', allNotifications.length);
+            console.log('💾 Storage backend:', storageBackend);
+        });
+
+        // ============================================
+        // EXPOSE FUNCTIONS
+        // ============================================
+        window.showToast = showToast;
+        window.handleLogout = handleLogout;
+        window.toggleTheme = toggleTheme;
+        window.goHome = goHome;
+        window.handleNotifClick = handleNotifClick;
+        window.toggleFollow = toggleFollow;
+        window.toggleCommentLike = toggleCommentLike;
+        window.filterNotifications = filterNotifications;
+    </script>
+
+    <script src="js/config.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/unread-badge.js"></script>
+    <script src="js/notifications-sync.js"></script>
+
+</body>
+</html>

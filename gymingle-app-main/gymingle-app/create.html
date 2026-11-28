@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>Gymingle – Create</title>
+<meta name="description" content="Create posts and stories on Gymingle.">
+<link rel="icon" type="image/png" href="images/Gylogo.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<!-- =============================================
+CRITICAL: Prevent Theme Flicker - Apply theme before render
+============================================ -->
+<script>
+    (function() {
+        try {
+            // Check localStorage for saved theme (using consistent key)
+            const savedTheme = localStorage.getItem('gymingle_theme');
+            if (savedTheme === 'light' || savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', savedTheme);
+                // Also update meta theme-color for mobile
+                if (savedTheme === 'dark') {
+                    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0a0a0a');
+                } else {
+                    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffffff');
+                }
+            } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0a0a0a');
+            }
+        } catch (e) {
+            // Ignore localStorage errors in sandboxed environments
+        }
+    })();
+</script>
+
+<style>
+/* ============================================
+   CSS VARIABLES & RESET
+   ============================================ */
+:root{
+  --bg-primary:#ffffff; --bg-secondary:#fafafa; --bg-card:#ffffff; --bg-sidebar:#ffffff; --bg-input:#f0f0f0;
+  --text-primary:#262626; --text-secondary:#8e8e8e; --text-muted:#a0a0a0;
+  --border-color:#dbdbdb; --border-light:#efefef;
+  --shadow-sm:0 2px 12px rgba(0,0,0,.08); --shadow-md:0 4px 20px rgba(0,0,0,.12); --shadow-lg:0 8px 40px rgba(0,0,0,.16);
+  --accent:#F6B16E; --accent-dark:#e09545; --accent-light:rgba(246,177,110,.12);
+  --like-red:#ed4956; --blue:#0095f6; --success:#10b981; --gold:#f59e0b;
+  --sidebar-width:240px; --sidebar-collapsed:72px; --bottom-nav-height:56px;
+  --font-primary:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  --font-heading:'Montserrat','Inter',sans-serif;
+  --transition-fast:.2s ease; --transition-med:.3s ease; --transition-slow:.4s cubic-bezier(.19,1,.22,1);
+}
+
+/* Theme Transition Styles */
+* {
+    transition: background-color 0.3s ease, 
+                color 0.3s ease, 
+                border-color 0.3s ease, 
+                box-shadow 0.3s ease,
+                transform 0.2s ease;
+}
+
+[data-theme="dark"]{
+  --bg-primary:#0a0a0a; --bg-secondary:#121212; --bg-card:#1a1a1a; --bg-sidebar:#121212; --bg-input:#2a2a2a;
+  --text-primary:#f5f5f5; --text-secondary:#a8a8a8; --text-muted:#777777;
+  --border-color:#2a2a2a; --border-light:#222222;
+  --shadow-sm:0 2px 12px rgba(0,0,0,.4); --shadow-md:0 4px 20px rgba(0,0,0,.5); --shadow-lg:0 8px 40px rgba(0,0,0,.6);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;font-family:var(--font-primary);background-color:var(--bg-secondary);color:var(--text-primary);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg-secondary);}
+::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:10px;}
+::-webkit-scrollbar-thumb:hover{background:var(--text-secondary);}
+button{font-family:var(--font-primary);}
+a{color:inherit;}
+
+/* ============================================
+   SIDEBAR
+   ============================================ */
+.sidebar{position:fixed;top:0;left:0;bottom:0;width:var(--sidebar-width);background-color:var(--bg-sidebar);border-right:1px solid var(--border-color);padding:20px 12px 0;display:flex;flex-direction:column;z-index:100;transition:background-color .3s ease,border-color .3s ease;overflow-y:auto;overflow-x:hidden;}
+.sidebar-logo{display:flex;align-items:center;padding:8px 12px 16px;margin-bottom:8px;flex-shrink:0;}
+.sidebar-logo img{height:32px;width:auto;margin-right:10px;flex-shrink:0;}
+.sidebar-logo span{font-family:var(--font-heading);font-size:1.4rem;font-weight:700;color:var(--text-primary);letter-spacing:-.5px;white-space:nowrap;}
+.sidebar-logo .logo-accent{color:var(--accent);}
+.sidebar-nav{flex:1;display:flex;flex-direction:column;gap:4px;}
+.sidebar-nav a{display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:12px;text-decoration:none;color:var(--text-primary);font-size:.95rem;font-weight:500;transition:all var(--transition-fast);position:relative;white-space:nowrap;}
+.sidebar-nav a:hover{background-color:var(--accent-light);}
+.sidebar-nav a.active{background-color:var(--accent-light);font-weight:600;}
+.sidebar-nav a.active::before{content:'';position:absolute;left:-12px;top:50%;transform:translateY(-50%);width:4px;height:24px;background:var(--accent);border-radius:0 4px 4px 0;}
+.sidebar-nav a i{font-size:1.3rem;width:24px;text-align:center;color:var(--text-secondary);transition:color var(--transition-fast);flex-shrink:0;}
+.sidebar-nav a.active i,.sidebar-nav a:hover i{color:var(--accent);}
+.sidebar-nav a .nav-label{flex:1;}
+.sidebar-nav a .nav-badge{background:var(--like-red);color:#fff;font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:50px;min-width:20px;text-align:center;flex-shrink:0;}
+.sidebar-bottom{padding:16px 0 20px;border-top:1px solid var(--border-color);margin-top:auto;flex-shrink:0;}
+.sidebar-bottom .more-btn{display:flex;align-items:center;gap:16px;padding:12px 16px;border-radius:12px;color:var(--text-primary);font-size:.95rem;font-weight:500;cursor:pointer;transition:all var(--transition-fast);background:none;border:none;width:100%;}
+.sidebar-bottom .more-btn:hover{background-color:var(--accent-light);}
+.sidebar-bottom .more-btn i{font-size:1.3rem;width:24px;text-align:center;color:var(--text-secondary);flex-shrink:0;}
+
+/* More overlay (account menu) */
+.more-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:999;display:none;align-items:center;justify-content:center;animation:fadeIn .2s ease;}
+.more-overlay.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.more-menu{background:var(--bg-card);border-radius:20px;padding:16px 0;min-width:300px;max-width:400px;width:90vw;box-shadow:var(--shadow-lg);border:1px solid var(--border-color);animation:slideUp .25s cubic-bezier(.19,1,.22,1);}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px) scale(.95);}to{opacity:1;transform:translateY(0) scale(1);}}
+.more-menu-item{display:flex;align-items:center;gap:14px;padding:12px 24px;color:var(--text-primary);font-size:.95rem;cursor:pointer;transition:background var(--transition-fast);border:none;background:none;width:100%;text-align:left;}
+.more-menu-item:hover{background:var(--accent-light);}
+.more-menu-item i{width:20px;font-size:1.1rem;color:var(--text-secondary);flex-shrink:0;}
+.more-menu-item .menu-icon-accent{color:var(--accent);}
+.more-menu-item.danger{color:var(--like-red);}
+.more-menu-item.danger i{color:var(--like-red);}
+.more-menu-divider{height:1px;background:var(--border-color);margin:8px 16px;}
+
+/* ============================================
+   MAIN CONTENT / FEED
+   ============================================ */
+.main-content{margin-left:var(--sidebar-width);padding:0 20px 40px;min-height:100vh;transition:margin-left .3s ease, background-color .3s ease;}
+.page-topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 0 8px;position:sticky;top:0;background:var(--bg-secondary);z-index:50;transition:background-color .3s ease;}
+.page-topbar .topbar-title{font-family:var(--font-heading);font-size:1.5rem;font-weight:800;}
+.page-topbar .topbar-sub{color:var(--text-secondary);font-size:.85rem;margin-top:2px;}
+.new-post-btn{display:flex;align-items:center;gap:8px;padding:11px 20px;border-radius:50px;border:none;background:var(--accent);color:var(--text-primary);font-weight:700;font-size:.9rem;cursor:pointer;transition:all var(--transition-fast);box-shadow:0 4px 14px rgba(246,177,110,.35);}
+.new-post-btn:hover{background:var(--accent-dark);transform:translateY(-1px);box-shadow:0 6px 18px rgba(246,177,110,.45);}
+
+.feed-layout{max-width:620px;margin:0 auto;padding-top:6px;}
+
+.post-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:16px;overflow:hidden;margin-bottom:24px;transition:border-color .3s ease,background-color .3s ease,box-shadow .3s ease;}
+.post-card:hover{box-shadow:var(--shadow-sm);}
+.post-card-header{display:flex;align-items:center;gap:12px;padding:14px 16px;position:relative;}
+.post-card-header img.post-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;}
+.post-card-header .post-user-meta{flex:1;min-width:0;}
+.post-card-header .post-username{font-weight:600;font-size:.9rem;}
+.post-card-header .post-location{font-size:.78rem;color:var(--text-secondary);}
+.post-menu-btn{background:none;border:none;color:var(--text-primary);font-size:1.1rem;cursor:pointer;padding:8px;border-radius:50%;transition:background var(--transition-fast);}
+.post-menu-btn:hover{background:var(--accent-light);}
+
+.post-media{position:relative;width:100%;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.post-media img,.post-media video{width:100%;height:100%;object-fit:cover;display:block;}
+.post-media .post-carousel-dots{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;}
+.post-media .post-carousel-dots span{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.5);}
+.post-media .post-carousel-dots span.active{background:#fff;}
+.post-media .carousel-arrow{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.85);border:none;color:#262626;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:.85rem;transition:all var(--transition-fast);}
+.post-media .carousel-arrow:hover{background:#fff;transform:translateY(-50%) scale(1.06);}
+.post-media .carousel-arrow.prev{left:10px;}
+.post-media .carousel-arrow.next{right:10px;}
+.post-media .media-count-badge{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.5);color:#fff;font-size:.7rem;padding:3px 8px;border-radius:20px;}
+
+.post-actions{display:flex;align-items:center;gap:14px;padding:12px 16px 4px;}
+.post-actions button{background:none;border:none;font-size:1.3rem;color:var(--text-primary);cursor:pointer;padding:4px;transition:transform var(--transition-fast),color var(--transition-fast);}
+.post-actions button:hover{transform:scale(1.08);}
+.post-actions button.liked{color:var(--like-red);}
+.post-actions button.saved{color:var(--accent);}
+.post-actions .spacer{flex:1;}
+
+.post-body{padding:2px 16px 16px;}
+.post-likes{font-weight:600;font-size:.85rem;margin-bottom:4px;}
+.post-caption{font-size:.88rem;line-height:1.5;}
+.post-caption .cap-username{font-weight:600;margin-right:6px;}
+.post-caption .hashtag{color:var(--accent-dark);font-weight:500;}
+.post-caption .post-link{color:var(--blue);font-weight:500;text-decoration:none;word-break:break-all;}
+.post-caption .post-link:hover{text-decoration:underline;}
+.post-caption .see-more-btn{color:var(--text-secondary);cursor:pointer;font-weight:500;margin-left:4px;}
+.post-comments-off{font-size:.78rem;color:var(--text-muted);margin-top:6px;display:flex;align-items:center;gap:6px;}
+.post-timestamp{font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.3px;margin-top:8px;}
+
+.empty-feed{text-align:center;padding:60px 20px;color:var(--text-secondary);}
+.empty-feed i{font-size:2.6rem;color:var(--text-muted);margin-bottom:14px;display:block;}
+
+/* ============================================
+   FLOATING ACTION BUTTON (mobile)
+   ============================================ */
+.fab-create{display:none;position:fixed;right:20px;bottom:calc(var(--bottom-nav-height) + 20px);width:56px;height:56px;border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:1.5rem;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(246,177,110,.45);cursor:pointer;z-index:80;transition:all var(--transition-fast);}
+.fab-create:hover{transform:scale(1.06);}
+
+/* ============================================
+   MOBILE TOPBAR / BOTTOM NAV
+   ============================================ */
+.mobile-topbar{display:none;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--bg-card);border-bottom:1px solid var(--border-color);position:sticky;top:0;z-index:50;transition:background-color .3s ease;}
+.mobile-topbar .mobile-title{font-family:var(--font-heading);font-size:1.2rem;font-weight:800;}
+.mobile-topbar .mobile-title .logo-accent{color:var(--accent);}
+.mobile-topbar .mobile-add-btn{background:none;border:none;color:var(--text-primary);font-size:1.4rem;cursor:pointer;padding:6px 10px;border-radius:10px;transition:background var(--transition-fast);}
+.mobile-topbar .mobile-add-btn:hover{background:var(--accent-light);}
+
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;height:var(--bottom-nav-height);background:var(--bg-card);border-top:1px solid var(--border-color);display:none;justify-content:space-around;align-items:center;padding:4px 0 env(safe-area-inset-bottom,4px);z-index:100;transition:background-color .3s ease;}
+.bottom-nav a{color:var(--text-secondary);font-size:1.4rem;text-decoration:none;padding:6px 12px;border-radius:8px;transition:all var(--transition-fast);position:relative;display:flex;align-items:center;justify-content:center;}
+.bottom-nav a:hover{color:var(--text-primary);}
+.bottom-nav a.active{color:var(--text-primary);}
+.bottom-nav .nav-profile{width:28px;height:28px;border-radius:50%;object-fit:cover;border:2px solid transparent;transition:border var(--transition-fast);}
+.bottom-nav .nav-profile.active{border-color:var(--accent);}
+.bottom-nav .nav-create{background:var(--accent);color:#fff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.6rem;margin-top:-12px;box-shadow:0 4px 12px rgba(246,177,110,.35);transition:all var(--transition-fast);}
+.bottom-nav .nav-create:hover{transform:scale(1.05);box-shadow:0 6px 20px rgba(246,177,110,.5);}
+
+/* ============================================
+   TOAST
+   ============================================ */
+.toast-notification{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:var(--bg-card);color:var(--text-primary);padding:12px 24px;border-radius:12px;box-shadow:var(--shadow-lg);border:1px solid var(--border-color);z-index:99999;font-size:.9rem;font-weight:500;min-width:200px;max-width:90vw;text-align:center;opacity:1;animation:toastUp .3s ease;}
+@keyframes toastUp{from{opacity:0;transform:translateX(-50%) translateY(20px) scale(.95);}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1);}}
+
+/* ============================================
+   CREATE POST MODAL
+   ============================================ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:2000;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.active{display:flex;animation:fadeIn .18s ease;}
+.create-modal{background:var(--bg-card);border-radius:14px;box-shadow:var(--shadow-lg);width:100%;max-width:520px;overflow:hidden;display:flex;flex-direction:column;max-height:90vh;animation:modalPop .22s cubic-bezier(.19,1,.22,1);}
+@keyframes modalPop{from{opacity:0;transform:scale(.94);}to{opacity:1;transform:scale(1);}}
+.create-modal.wide{max-width:900px;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border-color);flex-shrink:0;background:var(--bg-card);transition:background-color .3s ease,border-color .3s ease;}
+.modal-header .modal-side-btn{background:none;border:none;font-size:.92rem;color:var(--text-primary);cursor:pointer;padding:6px 10px;border-radius:8px;transition:background var(--transition-fast);font-weight:500;min-width:60px;}
+.modal-header .modal-side-btn:hover{background:var(--accent-light);}
+.modal-header .modal-side-btn.next-btn{color:var(--blue);font-weight:700;text-align:right;}
+.modal-header .modal-side-btn.next-btn:disabled{color:var(--text-muted);cursor:not-allowed;}
+.modal-header .modal-side-btn.next-btn:hover:not(:disabled){background:var(--accent-light);}
+.modal-header .modal-title{font-weight:700;font-size:.95rem;}
+.modal-close-x{background:none;border:none;font-size:1.1rem;color:var(--text-primary);cursor:pointer;padding:6px 10px;border-radius:8px;}
+.modal-close-x:hover{background:var(--accent-light);}
+
+.modal-body{overflow-y:auto;flex:1;background:var(--bg-card);transition:background-color .3s ease;}
+
+/* --- Step: select --- */
+.select-step{padding:28px;display:flex;flex-direction:column;align-items:center;gap:18px;}
+.dropzone{width:100%;border:2px dashed var(--border-color);border-radius:14px;padding:50px 20px;display:flex;flex-direction:column;align-items:center;gap:16px;cursor:pointer;transition:all var(--transition-fast);text-align:center;}
+.dropzone:hover,.dropzone.dragover{border-color:var(--accent);background:var(--accent-light);}
+.dropzone i{font-size:3.4rem;color:var(--text-muted);}
+.dropzone p{color:var(--text-secondary);font-size:.95rem;}
+.dropzone .select-files-btn{margin-top:6px;padding:10px 22px;border-radius:8px;border:none;background:var(--accent);color:var(--text-primary);font-weight:700;font-size:.88rem;cursor:pointer;transition:all var(--transition-fast);}
+.dropzone .select-files-btn:hover{background:var(--accent-dark);}
+
+.sample-gallery-label{width:100%;font-size:.78rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;font-weight:600;margin-top:4px;}
+.sample-gallery{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.sample-gallery .sample-item{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:all var(--transition-fast);}
+.sample-gallery .sample-item:hover{border-color:var(--accent);transform:scale(1.02);}
+.sample-gallery .sample-item img,.sample-gallery .sample-item video{width:100%;height:100%;object-fit:cover;}
+.sample-gallery .sample-item .vid-badge{position:absolute;top:6px;right:6px;color:#fff;font-size:.8rem;text-shadow:0 1px 3px rgba(0,0,0,.6);}
+
+/* --- Step: edit (crop/filter/adjust) --- */
+.edit-step{display:flex;flex-direction:column;}
+.edit-media-stage{position:relative;width:100%;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;aspect-ratio:1/1;transition:aspect-ratio .25s ease;}
+.edit-media-stage img,.edit-media-stage video{max-width:100%;max-height:100%;object-fit:contain;}
+.edit-media-stage.aspect-square{aspect-ratio:1/1;}
+.edit-media-stage.aspect-portrait{aspect-ratio:4/5;}
+.edit-media-stage.aspect-landscape{aspect-ratio:1.91/1;}
+.edit-media-stage.aspect-original{aspect-ratio:auto;max-height:420px;}
+.stage-nav-arrow{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.85);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#262626;z-index:5;}
+.stage-nav-arrow.prev{left:12px;}
+.stage-nav-arrow.next{right:12px;}
+.stage-dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:5;}
+.stage-dots span{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.5);}
+.stage-dots span.active{background:#fff;}
+.crop-toggle{position:absolute;bottom:12px;right:12px;display:flex;gap:6px;background:rgba(0,0,0,.45);padding:5px;border-radius:10px;z-index:5;}
+.crop-toggle button{background:none;border:none;color:#fff;width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:.9rem;display:flex;align-items:center;justify-content:center;transition:background var(--transition-fast);}
+.crop-toggle button.active,.crop-toggle button:hover{background:rgba(255,255,255,.25);}
+.add-more-btn{position:absolute;top:12px;right:12px;background:rgba(0,0,0,.45);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;z-index:5;font-size:.95rem;}
+.remove-media-btn{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.45);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;z-index:5;font-size:.85rem;}
+
+.edit-tabs{display:flex;border-bottom:1px solid var(--border-color);flex-shrink:0;background:var(--bg-card);transition:background-color .3s ease,border-color .3s ease;}
+.edit-tabs button{flex:1;padding:12px;border:none;background:none;color:var(--text-secondary);font-weight:600;font-size:.85rem;cursor:pointer;border-bottom:2px solid transparent;transition:all var(--transition-fast);}
+.edit-tabs button.active{color:var(--text-primary);border-color:var(--accent);}
+.edit-tabs button:hover{color:var(--text-primary);}
+
+.edit-panel{padding:16px;min-height:150px;background:var(--bg-card);transition:background-color .3s ease;}
+.filters-row{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.filters-row::-webkit-scrollbar{display:none;}
+.filter-item{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex-shrink:0;padding:3px;border-radius:12px;border:2px solid transparent;transition:all var(--transition-fast);}
+.filter-item:hover{transform:scale(1.05);}
+.filter-item.active{border-color:var(--accent);}
+.filter-item.active .filter-name{color:var(--accent-dark);font-weight:700;}
+.filter-item .filter-preview{width:58px;height:58px;border-radius:8px;object-fit:cover;border:1px solid var(--border-color);}
+.filter-item .filter-name{font-size:.68rem;color:var(--text-secondary);}
+
+.adjust-row{display:flex;flex-direction:column;gap:16px;}
+.adjust-item{display:flex;flex-direction:column;gap:4px;}
+.adjust-item .adjust-label-row{display:flex;justify-content:space-between;font-size:.82rem;font-weight:500;}
+.adjust-item .adjust-label-row .adjust-val{color:var(--text-secondary);font-weight:400;}
+.adjust-item input[type="range"]{width:100%;accent-color:var(--accent);}
+
+/* --- Step: details (caption/location/link) --- */
+.details-step{display:flex;flex-direction:row;min-height:0;}
+.details-media-pane{width:340px;flex-shrink:0;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;}
+.details-media-pane img,.details-media-pane video{width:100%;height:100%;object-fit:contain;}
+.details-form-pane{flex:1;display:flex;flex-direction:column;min-width:0;}
+.details-scroll{flex:1;overflow-y:auto;padding:16px 18px;}
+.details-user-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.details-user-row img{width:30px;height:30px;border-radius:50%;object-fit:cover;}
+.details-user-row span{font-weight:600;font-size:.88rem;}
+
+textarea#captionInput{width:100%;border:none;outline:none;resize:none;background:transparent;font-size:.9rem;font-family:var(--font-primary);color:var(--text-primary);min-height:90px;}
+textarea#captionInput::placeholder{color:var(--text-muted);}
+.caption-meta{display:flex;justify-content:flex-end;font-size:.75rem;color:var(--text-secondary);padding:6px 0 14px;border-bottom:1px solid var(--border-light);margin-bottom:14px;}
+.caption-meta.over-limit{color:var(--like-red);font-weight:600;}
+
+.field-group{margin-bottom:14px;position:relative;}
+.field-group label{display:block;font-size:.75rem;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;}
+.field-input-row{display:flex;align-items:center;gap:10px;border:1px solid var(--border-color);border-radius:10px;padding:9px 12px;transition:border-color var(--transition-fast),background-color .3s ease;}
+.field-input-row:focus-within{border-color:var(--accent);}
+.field-input-row i{color:var(--text-secondary);font-size:.95rem;width:16px;text-align:center;}
+.field-input-row input{border:none;outline:none;background:transparent;flex:1;font-size:.88rem;color:var(--text-primary);font-family:var(--font-primary);}
+.field-input-row .clear-field{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.85rem;padding:2px;}
+.field-input-row .test-link-btn{background:none;border:none;color:var(--blue);font-weight:600;font-size:.78rem;cursor:pointer;white-space:nowrap;}
+.field-input-row .test-link-btn:hover{text-decoration:underline;}
+.field-hint{font-size:.72rem;color:var(--text-muted);margin-top:5px;}
+.field-hint.error{color:var(--like-red);}
+
+.suggestions-list{position:absolute;top:100%;left:0;right:0;background:var(--bg-card);border:1px solid var(--border-color);border-radius:10px;box-shadow:var(--shadow-md);margin-top:4px;z-index:20;max-height:180px;overflow-y:auto;}
+.suggestions-list button{width:100%;text-align:left;padding:9px 12px;background:none;border:none;font-size:.85rem;color:var(--text-primary);cursor:pointer;display:flex;align-items:center;gap:8px;}
+.suggestions-list button:hover{background:var(--accent-light);}
+.suggestions-list button i{color:var(--text-secondary);font-size:.8rem;}
+
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--border-light);}
+.toggle-row:first-of-type{border-top:none;}
+.toggle-row .toggle-text{font-size:.85rem;}
+.toggle-row .toggle-sub{font-size:.72rem;color:var(--text-secondary);margin-top:2px;}
+.switch{position:relative;width:40px;height:22px;flex-shrink:0;}
+.switch input{opacity:0;width:0;height:0;}
+.switch .slider{position:absolute;inset:0;background:var(--border-color);border-radius:22px;cursor:pointer;transition:background var(--transition-fast);}
+.switch .slider::before{content:'';position:absolute;width:18px;height:18px;left:2px;top:2px;background:#fff;border-radius:50%;transition:transform var(--transition-fast);box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.switch input:checked+.slider{background:var(--accent);}
+.switch input:checked+.slider::before{transform:translateX(18px);}
+
+.advanced-toggle{display:flex;align-items:center;justify-content:space-between;padding:12px 0;cursor:pointer;font-size:.85rem;font-weight:600;color:var(--text-primary);}
+.advanced-toggle i{transition:transform var(--transition-fast);color:var(--text-secondary);}
+.advanced-toggle.open i{transform:rotate(180deg);}
+.advanced-panel{display:none;padding-bottom:8px;}
+.advanced-panel.open{display:block;}
+
+.review-summary{background:var(--bg-secondary);border:1px solid var(--border-light);border-radius:10px;padding:12px 14px;margin-top:6px;font-size:.8rem;color:var(--text-secondary);line-height:1.6;}
+.review-summary b{color:var(--text-primary);}
+
+/* --- Sharing / success --- */
+.sharing-step,.success-step{padding:60px 30px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;}
+.spinner{width:52px;height:52px;border-radius:50%;border:4px solid var(--border-color);border-top-color:var(--accent);animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.success-check{width:72px;height:72px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:2rem;animation:popIn .3s cubic-bezier(.19,1,.22,1);}
+@keyframes popIn{from{transform:scale(0);}to{transform:scale(1);}}
+.success-step h3{font-family:var(--font-heading);font-size:1.2rem;}
+.success-actions{display:flex;gap:10px;margin-top:8px;}
+.success-actions button{padding:10px 20px;border-radius:8px;font-weight:700;font-size:.85rem;cursor:pointer;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);transition:all var(--transition-fast);}
+.success-actions button.primary{background:var(--accent);border-color:var(--accent);}
+.success-actions button.primary:hover{background:var(--accent-dark);}
+.success-actions button:hover{background:var(--accent-light);}
+
+/* ============================================
+   POST OPTIONS MENU (three-dot)
+   ============================================ */
+.post-menu-overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:2100;display:none;align-items:flex-end;justify-content:center;}
+.post-menu-overlay.active{display:flex;}
+@media(min-width:640px){.post-menu-overlay.active{align-items:center;}}
+.post-options-menu{background:var(--bg-card);width:100%;max-width:400px;border-radius:16px 16px 0 0;overflow:hidden;animation:slideUp .22s cubic-bezier(.19,1,.22,1);box-shadow:var(--shadow-lg);}
+@media(min-width:640px){.post-options-menu{border-radius:16px;}}
+.post-options-menu button{width:100%;padding:14px 20px;border:none;background:none;font-size:.92rem;color:var(--text-primary);cursor:pointer;border-bottom:1px solid var(--border-light);transition:background var(--transition-fast);display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;}
+.post-options-menu button:last-child{border-bottom:none;}
+.post-options-menu button:hover{background:var(--accent-light);}
+.post-options-menu button.danger{color:var(--like-red);font-weight:600;}
+.post-options-menu button.cancel-btn{font-weight:600;}
+.post-options-menu .menu-gap{height:8px;background:var(--bg-secondary);}
+
+/* Generic edit-field modal */
+.edit-field-modal{background:var(--bg-card);border-radius:14px;width:100%;max-width:400px;overflow:hidden;box-shadow:var(--shadow-lg);animation:modalPop .2s ease;}
+.edit-field-modal .modal-header{justify-content:center;position:relative;}
+.edit-field-modal .modal-header .modal-close-x{position:absolute;left:8px;}
+.edit-field-modal .edit-field-body{padding:20px;}
+.edit-field-modal textarea,.edit-field-modal input{width:100%;border:1px solid var(--border-color);border-radius:10px;padding:10px 12px;font-size:.88rem;font-family:var(--font-primary);color:var(--text-primary);background:var(--bg-input);outline:none;}
+.edit-field-modal textarea{min-height:90px;resize:none;}
+.edit-field-modal input:focus,.edit-field-modal textarea:focus{outline:2px solid var(--accent);outline-offset:1px;}
+.edit-field-modal .edit-field-actions{display:flex;gap:10px;margin-top:14px;}
+.edit-field-modal .edit-field-actions button{flex:1;padding:10px;border-radius:8px;font-weight:700;font-size:.85rem;cursor:pointer;border:1px solid var(--border-color);background:var(--bg-secondary);}
+.edit-field-modal .edit-field-actions button.primary{background:var(--accent);border-color:var(--accent);color:var(--text-primary);}
+.edit-field-modal .edit-field-actions button.primary:hover{background:var(--accent-dark);}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media(max-width:1024px){
+  .sidebar{width:var(--sidebar-collapsed);padding:12px 8px 0;}
+  .sidebar-logo span,.sidebar-nav a .nav-label,.sidebar-nav a .nav-badge,.sidebar-bottom .more-btn span{display:none;}
+  .sidebar-nav a{justify-content:center;padding:12px;}
+  .sidebar-nav a i{font-size:1.5rem;width:auto;}
+  .sidebar-nav a.active::before{display:none;}
+  .sidebar-bottom .more-btn{justify-content:center;padding:12px;}
+  .sidebar-bottom .more-btn i{font-size:1.5rem;width:auto;}
+  .main-content{margin-left:var(--sidebar-collapsed);}
+}
+@media(max-width:768px){
+  .sidebar{display:none;}
+  .main-content{margin-left:0;padding:0 12px calc(var(--bottom-nav-height) + 16px);}
+  .bottom-nav{display:flex;}
+  .mobile-topbar{display:flex;}
+  .page-topbar{display:none;}
+  .fab-create{display:none;}
+  .details-step{flex-direction:column;}
+  .details-media-pane{width:100%;aspect-ratio:1/1;}
+  .create-modal.wide{max-width:520px;}
+  .create-modal{max-height:94vh;}
+}
+@media(max-width:480px){
+  .filter-item .filter-preview{width:48px;height:48px;}
+  .select-step{padding:20px;}
+  .sample-gallery{grid-template-columns:repeat(3,1fr);}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================ SIDEBAR ============================================ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <img src="images/Gylogo.png" alt="Gymingle" onerror="this.onerror=null;this.src=window.GYMINGLE_LOGO_DATA_URI;">
+    <span>Gym<span class="logo-accent">ingle</span></span>
+  </div>
+  <nav class="sidebar-nav" id="sidebarNav">
+    <a href="dashboard.html" data-page="feed"><i class="fas fa-house"></i><span class="nav-label">Home</span></a>
+    <a href="search.html" data-page="search"><i class="fas fa-search"></i><span class="nav-label">Search</span></a>
+    <a href="mingle.html" data-page="mingle"><i class="fas fa-heart"></i><span class="nav-label">Mingle</span></a>
+    <a href="messages.html" data-page="messages"><i class="fas fa-paper-plane"></i><span class="nav-label">Messages</span></a>
+    <a href="notifications.html" data-page="tingles"><i class="fas fa-bell"></i><span class="nav-label">Tingles</span><span class="nav-badge" style="display:none">0</span></a>
+    <a href="create.html" class="active" data-page="create" id="sidebarCreateLink"><i class="fas fa-plus-square"></i><span class="nav-label">Create</span></a>
+    <a href="profile.html" data-page="profile"><i class="fas fa-user-circle"></i><span class="nav-label">Profile</span></a>
+  </nav>
+  <div class="sidebar-bottom">
+    <button class="more-btn" id="moreBtn"><i class="fas fa-bars"></i><span>More</span></button>
+  </div>
+</aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<!-- Account "more" overlay -->
+<div class="more-overlay" id="moreOverlay">
+  <div class="more-menu">
+    <button class="more-menu-item" onclick="window.location.href='settings.html'"><i class="fas fa-gear"></i> Settings</button>
+    <button class="more-menu-item" onclick="window.location.href='settings.html#activity'"><i class="fas fa-clock"></i> Your Activity</button>
+    <button class="more-menu-item" onclick="window.location.href='profile.html#saved'"><i class="fas fa-bookmark"></i> Saved</button>
+    <button class="more-menu-item" id="themeToggleBtn"><i class="fas fa-moon" id="themeIcon"></i> <span id="themeLabel">Switch Appearance</span></button>
+    <button class="more-menu-item" onclick="window.location.href='settings.html#report'"><i class="fas fa-flag"></i> Report a Problem</button>
+    <div class="more-menu-divider"></div>
+    <button class="more-menu-item" onclick="window.location.href='settings.html#accounts'"><i class="fas fa-exchange-alt"></i> Switch Accounts</button>
+    <button class="more-menu-item" onclick="handleLogout()"><i class="fas fa-sign-out-alt menu-icon-accent"></i> Log Out</button>
+  </div>
+</div>
+
+<!-- ============================================ MAIN CONTENT ============================================ -->
+<main class="main-content" id="mainContent">
+  <div class="mobile-topbar">
+    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu"><i class="fas fa-bars"></i></button>
+    <span class="mobile-title">Gym<span class="logo-accent">ingle</span></span>
+    <button class="mobile-add-btn" onclick="openCreateModal()" aria-label="Create post"><i class="fas fa-plus-square"></i></button>
+  </div>
+
+  <div class="page-topbar">
+    <div>
+      <div class="topbar-title">Create</div>
+      <div class="topbar-sub">Share a photo, video or story with your gym fam</div>
+    </div>
+    <button class="new-post-btn" onclick="openCreateModal()"><i class="fas fa-plus"></i> New post</button>
+  </div>
+
+  <div class="feed-layout" id="feedLayout"></div>
+</main>
+
+<button class="fab-create" onclick="openCreateModal()" aria-label="Create post"><i class="fas fa-plus"></i></button>
+
+<!-- Bottom nav (mobile) -->
+<nav class="bottom-nav" id="bottomNav">
+  <a href="dashboard.html" data-page="feed" aria-label="Home"><i class="fas fa-house"></i></a>
+  <a href="mingle.html" data-page="mingle" aria-label="Mingle"><i class="fas fa-heart"></i></a>
+  <a href="create.html" class="active nav-create" data-page="create" id="bottomNavCreateLink" aria-label="Create"><i class="fas fa-plus"></i></a>
+  <a href="notifications.html" data-page="tingles" aria-label="Tingles"><i class="fas fa-bell"></i></a>
+  <a href="profile.html" data-page="profile" aria-label="Profile"><img class="nav-profile" src="https://ui-avatars.com/api/?name=John+Doe&background=F6B16E&color=fff&size=28" alt="Profile"></a>
+</nav>
+
+<!-- ============================================ CREATE POST MODAL ============================================ -->
+<div class="modal-overlay" id="createModalOverlay">
+  <div class="create-modal" id="createModal">
+    <div class="modal-header" id="modalHeader"></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ============================================ POST OPTIONS (3-dot) MENU ============================================ -->
+<div class="post-menu-overlay" id="postMenuOverlay">
+  <div class="post-options-menu" id="postOptionsMenu"></div>
+</div>
+
+<!-- ============================================ EDIT FIELD MODAL ============================================ -->
+<div class="modal-overlay" id="editFieldOverlay">
+  <div class="edit-field-modal" id="editFieldModal"></div>
+</div>
+
+<!-- Hidden real file input -->
+<input type="file" id="fileInput" accept="image/*,video/*" multiple style="display:none;">
+
+<script>
+'use strict';
+
+/* ============================================ LOGO FALLBACK ============================================ */
+window.GYMINGLE_LOGO_DATA_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+  '<circle cx="32" cy="32" r="32" fill="%23F6B16E"/>' +
+  '<text x="32" y="41" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="%23262626">G</text>' +
+  '</svg>'
+);
+
+/* ============================================ STORAGE (Consistent with other pages) ============================================ */
+const memoryStore = {};
+let storageBackend = 'memory';
+try {
+    const testKey = '__gymingle_test__';
+    window.localStorage.setItem(testKey, '1');
+    window.localStorage.removeItem(testKey);
+    storageBackend = 'local';
+} catch (e) {
+    storageBackend = 'memory';
+}
+
+const AppStorage = {
+    get(key, fallback = null) {
+        if (storageBackend === 'local') {
+            const raw = window.localStorage.getItem(key);
+            if (raw === null) return fallback;
+            try { return JSON.parse(raw); } catch (e) { return fallback; }
+        }
+        return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback;
+    },
+    set(key, value) {
+        if (storageBackend === 'local') {
+            try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore quota errors */ }
+            return;
+        }
+        memoryStore[key] = value;
+    },
+    remove(key) {
+        if (storageBackend === 'local') {
+            window.localStorage.removeItem(key);
+            return;
+        }
+        delete memoryStore[key];
+    }
+};
+
+/* ============================================ HELPERS ============================================ */
+function escapeHtml(str){
+  if(str===null||str===undefined) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+}
+function showToast(message,type='success'){
+  document.querySelectorAll('.toast-notification').forEach(t=>t.remove());
+  const toast=document.createElement('div');
+  toast.className='toast-notification';
+  toast.innerHTML=`<div style="display:flex;align-items:center;gap:10px;justify-content:center;"><span>${type==='success'?'✅':(type==='error'?'⚠️':'ℹ️')}</span><span>${escapeHtml(message)}</span></div>`;
+  document.body.appendChild(toast);
+  setTimeout(()=>{ toast.style.opacity='0'; setTimeout(()=>toast.remove(),300); },2600);
+}
+function normalizeUrl(raw){
+  let u=(raw||'').trim();
+  if(!u) return '';
+  if(!/^https?:\/\//i.test(u)) u='https://'+u;
+  return u;
+}
+function isLikelyValidUrl(raw){
+  const u=normalizeUrl(raw);
+  try{ const parsed=new URL(u); return /\./.test(parsed.hostname); }catch(e){ return false; }
+}
+function linkify(caption){
+  const parts = escapeHtml(caption).split(/(\s+)/);
+  return parts.map(p=>{
+    if(/^#[a-zA-Z0-9_]+$/.test(p)) return `<span class="hashtag">${p}</span>`;
+    return p;
+  }).join('');
+}
+function timeAgo(ts){
+  const diff=Math.floor((Date.now()-ts)/1000);
+  if(diff<60) return 'Just now';
+  if(diff<3600) return Math.floor(diff/60)+'m ago';
+  if(diff<86400) return Math.floor(diff/3600)+'h ago';
+  return Math.floor(diff/86400)+'d ago';
+}
+function uid(){ return 'p'+Date.now()+Math.floor(Math.random()*10000); }
+
+/* ============================================ THEME (Global & Persistent) ============================================ */
+let currentTheme = 'light';
+
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  currentTheme = theme;
+  
+  // Save to localStorage with consistent key
+  try {
+    localStorage.setItem('gymingle_theme', theme);
+  } catch (e) {}
+
+  // Update meta theme-color
+  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+  if (metaThemeColor) {
+    metaThemeColor.content = theme === 'dark' ? '#0a0a0a' : '#ffffff';
+  }
+
+  const icon = document.getElementById('themeIcon');
+  const label = document.getElementById('themeLabel');
+  if(theme==='dark'){ 
+    if(icon) icon.className='fas fa-sun'; 
+    if(label) label.textContent='Switch Appearance (Light)'; 
+  } else { 
+    if(icon) icon.className='fas fa-moon'; 
+    if(label) label.textContent='Switch Appearance (Dark)'; 
+  }
+}
+
+function toggleTheme(){
+  const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+  applyTheme(newTheme);
+  showToast('🌓 Theme switched to ' + (newTheme === 'dark' ? 'Dark' : 'Light') + ' Mode');
+}
+
+// Initialize theme on load
+function initTheme() {
+    const savedTheme = AppStorage.get('gymingle_theme', 'light');
+    // Check if theme was already set in the preload script
+    const htmlAttr = document.documentElement.getAttribute('data-theme');
+    if (htmlAttr && (htmlAttr === 'light' || htmlAttr === 'dark')) {
+        currentTheme = htmlAttr;
+        applyTheme(currentTheme);
+    } else {
+        applyTheme(savedTheme);
+    }
+    
+    // Listen for system preference changes
+    if (window.matchMedia) {
+        const darkModeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+        try {
+            darkModeMedia.addEventListener('change', function(e) {
+                // Only auto-switch if user hasn't manually set a theme
+                const hasUserPreference = localStorage.getItem('gymingle_theme') !== null;
+                if (!hasUserPreference) {
+                    applyTheme(e.matches ? 'dark' : 'light');
+                }
+            });
+        } catch (error) {
+            // Fallback for older browsers
+            darkModeMedia.addListener(function(e) {
+                const hasUserPreference = localStorage.getItem('gymingle_theme') !== null;
+                if (!hasUserPreference) {
+                    applyTheme(e.matches ? 'dark' : 'light');
+                }
+            });
+        }
+    }
+}
+
+/* ============================================ FILTER / ADJUSTMENT DEFINITIONS ============================================ */
+const FILTERS = [
+  {name:'Normal', css:''},
+  {name:'Aden', css:'contrast(0.9) brightness(1.15) saturate(0.85) hue-rotate(-8deg)'},
+  {name:'Clarendon', css:'contrast(1.2) saturate(1.35) brightness(1.05)'},
+  {name:'Crema', css:'sepia(0.45) contrast(0.92) brightness(1.08) saturate(0.9)'},
+  {name:'Gingham', css:'contrast(0.9) brightness(1.08) sepia(0.04)'},
+  {name:'Juno', css:'sepia(0.18) contrast(1.15) saturate(1.4)'},
+  {name:'Lark', css:'contrast(0.92) saturate(1.1) brightness(1.12)'},
+  {name:'Ludwig', css:'contrast(1.05) brightness(1.05) saturate(1.1)'},
+  {name:'Moon', css:'grayscale(1) contrast(1.1) brightness(1.1)'},
+  {name:'Perpetua', css:'brightness(1.1) saturate(1.15) contrast(0.9)'},
+  {name:'Reyes', css:'sepia(0.22) brightness(1.1) contrast(0.85) saturate(0.75)'},
+  {name:'Slumber', css:'brightness(1.05) saturate(0.66) contrast(1.02) sepia(0.1)'}
+];
+const FILTER_THUMB_BASE = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=90&h=90&fit=crop&crop=center';
+
+function defaultAdjustments(){ return {brightness:0,contrast:0,saturate:0,temperature:0,fade:0,vignette:0}; }
+
+function buildFilterCSS(filterName, adj){
+  const base = (FILTERS.find(f=>f.name===filterName)||FILTERS[0]).css;
+  const parts=[];
+  if(base) parts.push(base);
+  if(adj.brightness) parts.push(`brightness(${1+adj.brightness/150})`);
+  if(adj.contrast) parts.push(`contrast(${1+adj.contrast/150})`);
+  if(adj.saturate) parts.push(`saturate(${1+adj.saturate/100})`);
+  if(adj.fade) parts.push(`contrast(${1-adj.fade/250}) brightness(${1+adj.fade/400})`);
+  if(adj.temperature){
+    if(adj.temperature>0) parts.push(`sepia(${adj.temperature/180})`);
+    else parts.push(`hue-rotate(${adj.temperature/2}deg)`);
+  }
+  return parts.join(' ') || 'none';
+}
+
+/* ============================================ LOCATION SUGGESTIONS ============================================ */
+const LOCATIONS = [
+  'Iron Temple Gym, Lahore','FitZone Fitness Club, Lahore','PowerHouse Gym, Karachi','The Grind Gym, Islamabad',
+  'Golds Gym, Lahore','Elite Fitness Studio, DHA','CrossFit Arena, Gulberg','Muscle Factory, Model Town',
+  'FlexPoint Gym, Johar Town','Reps & Sets Gym, Bahria Town'
+];
+
+/* ============================================ STATE ============================================ */
+let draft = null;
+function newDraft(){
+  return {
+    media: [],
+    activeIndex: 0,
+    caption: '',
+    location: '',
+    link: '',
+    commentsOff: false,
+    hideLikes: false
+  };
+}
+let currentStep = 'select';
+let activeEditTab = 'filters';
+let editingPost = null; // {id, field} when editing an existing published post via 3-dot menu
+let activeMenuPostId = null;
+
+let posts = [
+  {
+    id:'p1', username:'john_doe', avatar:'https://ui-avatars.com/api/?name=John+Doe&background=F6B16E&color=fff&size=64',
+    media:[{type:'image', url:'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=900&h=1125&fit=crop', filter:'Clarendon', adjustments:defaultAdjustments()}],
+    caption:'Leg day never lies 🔥 Grinding through every rep to get one step closer to the goal. #legday #gymlife #fitnessmotivation',
+    location:'Iron Temple Gym, Lahore', link:'https://gymingle.app/programs/leg-day', commentsOff:false, hideLikes:false,
+    likes:284, liked:false, saved:false, timestamp: Date.now()-1000*60*60*5
+  },
+  {
+    id:'p2', username:'john_doe', avatar:'https://ui-avatars.com/api/?name=John+Doe&background=F6B16E&color=fff&size=64',
+    media:[{type:'image', url:'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=900&h=1125&fit=crop', filter:'Moon', adjustments:defaultAdjustments()}],
+    caption:'Morning cardio hits different when the sun is out ☀️ #cardio #morningmotivation',
+    location:'', link:'', commentsOff:true, hideLikes:false,
+    likes:112, liked:true, saved:false, timestamp: Date.now()-1000*60*60*30
+  }
+];
+
+/* ============================================ NAVIGATION WIRING ============================================ */
+const pageMap = { feed:'dashboard.html', search:'search.html', mingle:'mingle.html', messages:'messages.html', tingles:'notifications.html', profile:'profile.html', create:'create.html' };
+document.querySelectorAll('.sidebar-nav a, .bottom-nav a').forEach(link=>{
+  link.addEventListener('click', function(e){
+    const page = this.dataset.page;
+    if(page==='create'){ e.preventDefault(); openCreateModal(); return; }
+    if(pageMap[page]){ /* allow normal navigation */ } else { e.preventDefault(); showToast(`Navigating to ${page}...`); }
+  });
+});
+function goHome(){ window.location.href='dashboard.html'; }
+
+/* ============================================ MORE MENU ============================================ */
+const moreBtn=document.getElementById('moreBtn'), moreOverlay=document.getElementById('moreOverlay');
+moreBtn?.addEventListener('click', e=>{ e.stopPropagation(); moreOverlay.classList.toggle('active'); });
+moreOverlay?.addEventListener('click', e=>{ if(e.target===moreOverlay) moreOverlay.classList.remove('active'); });
+
+// MOBILE SIDEBAR TOGGLE
+const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+const sidebar = document.getElementById('sidebar');
+const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+function closeMobileSidebar() {
+  sidebar?.classList.remove('mobile-open');
+  sidebarBackdrop?.classList.remove('active');
+}
+
+mobileMenuBtn?.addEventListener('click', function(e) {
+  e.stopPropagation();
+  sidebar?.classList.toggle('mobile-open');
+  sidebarBackdrop?.classList.toggle('active');
+});
+
+sidebarBackdrop?.addEventListener('click', function() {
+  closeMobileSidebar();
+});
+
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){
+    moreOverlay?.classList.remove('active');
+    closePostMenu();
+    if(document.getElementById('editFieldOverlay').classList.contains('active')) closeEditFieldModal();
+    else if(document.getElementById('createModalOverlay').classList.contains('active')) requestCloseCreateModal();
+  }
+});
+function handleLogout(){
+  if(confirm('Are you sure you want to log out?')){
+    AppStorage.remove('session'); showToast('Logged out.');
+    setTimeout(()=>{ window.location.href='login.html'; },500);
+  }
+}
+
+/* ============================================================================================
+   CREATE POST MODAL FLOW
+   ============================================================================================ */
+const createModalOverlay = document.getElementById('createModalOverlay');
+const createModal = document.getElementById('createModal');
+const modalHeader = document.getElementById('modalHeader');
+const modalBody = document.getElementById('modalBody');
+const fileInput = document.getElementById('fileInput');
+
+function openCreateModal(){
+  draft = newDraft();
+  currentStep = 'select';
+  activeEditTab = 'filters';
+  createModalOverlay.classList.add('active');
+  renderModal();
+}
+function requestCloseCreateModal(){
+  if(draft && draft.media.length && currentStep!=='shared'){
+    if(!confirm('Discard this post?')) return;
+  }
+  closeCreateModal();
+}
+function closeCreateModal(){
+  createModalOverlay.classList.remove('active');
+  draft = null;
+}
+
+function fileToMediaObj(file){
+  return new Promise(resolve=>{
+    const url = URL.createObjectURL(file);
+    const type = file.type.startsWith('video') ? 'video' : 'image';
+    resolve({type, url, filter:'Normal', adjustments:defaultAdjustments(), cropAspect:'square'});
+  });
+}
+async function handleFilesSelected(fileList){
+  const files = Array.from(fileList).filter(f=>f.type.startsWith('image')||f.type.startsWith('video'));
+  if(!files.length) return;
+  for(const f of files){
+    const m = await fileToMediaObj(f);
+    draft.media.push(m);
+  }
+  currentStep='edit'; draft.activeIndex = 0; activeEditTab='filters';
+  renderModal();
+}
+fileInput.addEventListener('change', e=>{ handleFilesSelected(e.target.files); fileInput.value=''; });
+
+function addSampleMedia(url,type){
+  draft.media.push({type, url, filter:'Normal', adjustments:defaultAdjustments(), cropAspect:'square'});
+  currentStep='edit'; draft.activeIndex = draft.media.length-1; activeEditTab='filters';
+  renderModal();
+}
+
+const SAMPLE_MEDIA = [
+  {type:'image', url:'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400&h=400&fit=crop'},
+  {type:'image', url:'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=400&fit=crop'},
+  {type:'image', url:'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=400&h=400&fit=crop'},
+  {type:'image', url:'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=400&h=400&fit=crop'},
+  {type:'image', url:'https://images.unsplash.com/photo-1546483875-ad9014c88eba?w=400&h=400&fit=crop'},
+  {type:'image', url:'https://images.unsplash.com/photo-1550345332-09e3ac987658?w=400&h=400&fit=crop'},
+  {type:'image', url:'https://images.unsplash.com/photo-1520787497491-19246c2224cf?w=400&h=400&fit=crop'},
+  {type:'video', url:'https://www.w3schools.com/html/mov_bbb.mp4'}
+];
+
+function renderModal(){
+  createModal.classList.toggle('wide', currentStep==='details');
+  if(currentStep==='select') renderSelectStep();
+  else if(currentStep==='edit') renderEditStep();
+  else if(currentStep==='details') renderDetailsStep();
+  else if(currentStep==='sharing') renderSharingStep();
+  else if(currentStep==='shared') renderSharedStep();
+}
+
+/* --- SELECT STEP --- */
+function renderSelectStep(){
+  modalHeader.innerHTML = `
+    <span style="width:60px;"></span>
+    <span class="modal-title">Create new post</span>
+    <button class="modal-close-x" onclick="requestCloseCreateModal()"><i class="fas fa-xmark"></i></button>
+  `;
+  modalBody.innerHTML = `
+    <div class="select-step">
+      <div class="dropzone" id="dropzone">
+        <i class="fas fa-photo-film"></i>
+        <p>Drag photos and videos here</p>
+        <button type="button" class="select-files-btn" onclick="fileInput.click()">Select from computer</button>
+      </div>
+      <div class="sample-gallery-label">Or pick from your gallery</div>
+      <div class="sample-gallery" id="sampleGallery"></div>
+    </div>
+  `;
+  const gallery = document.getElementById('sampleGallery');
+  gallery.innerHTML = SAMPLE_MEDIA.map((m,i)=>`
+    <div class="sample-item" onclick="addSampleMedia('${m.url}','${m.type}')">
+      ${m.type==='video' ? `<video src="${m.url}" muted></video><i class="fas fa-video vid-badge"></i>` : `<img src="${m.url}" alt="Sample media ${i+1}" loading="lazy">`}
+    </div>
+  `).join('');
+
+  const dz = document.getElementById('dropzone');
+  dz.addEventListener('click', ()=>fileInput.click());
+  dz.addEventListener('dragover', e=>{ e.preventDefault(); dz.classList.add('dragover'); });
+  dz.addEventListener('dragleave', ()=>dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e=>{
+    e.preventDefault(); dz.classList.remove('dragover');
+    if(e.dataTransfer.files.length) handleFilesSelected(e.dataTransfer.files);
+  });
+}
+
+/* --- EDIT STEP (crop / filters / adjustments) --- */
+function renderEditStep(){
+  const media = draft.media[draft.activeIndex];
+  modalHeader.innerHTML = `
+    <button class="modal-side-btn" onclick="editStepBack()">Back</button>
+    <span class="modal-title">Edit</span>
+    <button class="modal-side-btn next-btn" onclick="goToDetailsStep()">Next</button>
+  `;
+  const aspectClass = 'aspect-'+(media.cropAspect||'square');
+  modalBody.innerHTML = `
+    <div class="edit-step">
+      <div class="edit-media-stage ${aspectClass}" id="editStage">
+        ${renderMediaTag(media)}
+        ${draft.media.length>1 ? `
+          <button class="stage-nav-arrow prev" onclick="stageNav(-1)" ${draft.activeIndex===0?'style="visibility:hidden;"':''}><i class="fas fa-chevron-left"></i></button>
+          <button class="stage-nav-arrow next" onclick="stageNav(1)" ${draft.activeIndex===draft.media.length-1?'style="visibility:hidden;"':''}><i class="fas fa-chevron-right"></i></button>
+          <div class="stage-dots">${draft.media.map((_,i)=>`<span class="${i===draft.activeIndex?'active':''}"></span>`).join('')}</div>
+        `:''}
+        <button class="remove-media-btn" title="Remove" onclick="removeCurrentMedia()"><i class="fas fa-trash"></i></button>
+        <button class="add-more-btn" title="Add more" onclick="fileInput.click()"><i class="fas fa-plus"></i></button>
+        <div class="crop-toggle">
+          <button class="${media.cropAspect==='original'?'active':''}" title="Original" onclick="setCropAspect('original')"><i class="fas fa-expand"></i></button>
+          <button class="${media.cropAspect==='square'?'active':''}" title="Square" onclick="setCropAspect('square')"><i class="fas fa-square"></i></button>
+          <button class="${media.cropAspect==='portrait'?'active':''}" title="Portrait" onclick="setCropAspect('portrait')"><i class="fas fa-mobile-screen"></i></button>
+          <button class="${media.cropAspect==='landscape'?'active':''}" title="Landscape" onclick="setCropAspect('landscape')"><i class="fas fa-rectangle-wide" style="transform:rotate(0deg);"></i></button>
+        </div>
+      </div>
+      <div class="edit-tabs">
+        <button class="${activeEditTab==='filters'?'active':''}" onclick="setEditTab('filters')">Filters</button>
+        <button class="${activeEditTab==='adjust'?'active':''}" onclick="setEditTab('adjust')">Adjustments</button>
+      </div>
+      <div class="edit-panel" id="editPanel"></div>
+    </div>
+  `;
+  applyStageFilter();
+  renderEditPanel();
+}
+function renderMediaTag(media){
+  if(media.type==='video') return `<video src="${media.url}" controls muted loop id="stageMediaEl"></video>`;
+  return `<img src="${media.url}" alt="Selected media" id="stageMediaEl">`;
+}
+function applyStageFilter(){
+  const media = draft.media[draft.activeIndex];
+  const el = document.getElementById('stageMediaEl');
+  if(el) el.style.filter = buildFilterCSS(media.filter, media.adjustments);
+  const vig = media.adjustments.vignette;
+  const stage = document.getElementById('editStage');
+  if(stage){
+    stage.style.boxShadow = vig>0 ? `inset 0 0 ${vig}px ${vig*1.2}px rgba(0,0,0,${Math.min(vig/100,0.85)})` : 'none';
+  }
+}
+function stageNav(delta){
+  draft.activeIndex = Math.max(0, Math.min(draft.media.length-1, draft.activeIndex+delta));
+  renderEditStep();
+}
+function removeCurrentMedia(){
+  draft.media.splice(draft.activeIndex,1);
+  if(!draft.media.length){ currentStep='select'; renderModal(); return; }
+  draft.activeIndex = Math.min(draft.activeIndex, draft.media.length-1);
+  renderEditStep();
+}
+function setCropAspect(aspect){
+  draft.media[draft.activeIndex].cropAspect = aspect;
+  renderEditStep();
+}
+function setEditTab(tab){ activeEditTab = tab; renderEditPanel(); }
+function renderEditPanel(){
+  const panel = document.getElementById('editPanel');
+  const media = draft.media[draft.activeIndex];
+  if(activeEditTab==='filters'){
+    panel.innerHTML = `<div class="filters-row">${FILTERS.map(f=>`
+      <div class="filter-item ${media.filter===f.name?'active':''}" onclick="setFilter('${f.name}')">
+        <img class="filter-preview" src="${FILTER_THUMB_BASE}" style="filter:${f.css||'none'}" alt="${f.name}">
+        <span class="filter-name">${f.name}</span>
+      </div>`).join('')}</div>`;
+  } else {
+    const a = media.adjustments;
+    const rows = [
+      ['brightness','Brightness',-100,100],['contrast','Contrast',-100,100],['saturate','Saturation',-100,100],
+      ['temperature','Temperature',-100,100],['fade','Fade',0,100],['vignette','Vignette',0,100]
+    ];
+    panel.innerHTML = `<div class="adjust-row">${rows.map(([key,label,min,max])=>`
+      <div class="adjust-item">
+        <div class="adjust-label-row"><span>${label}</span><span class="adjust-val" id="val-${key}">${a[key]}</span></div>
+        <input type="range" min="${min}" max="${max}" value="${a[key]}" oninput="setAdjustment('${key}', this.value)">
+      </div>`).join('')}</div>`;
+  }
+}
+function setFilter(name){ draft.media[draft.activeIndex].filter = name; renderEditPanel(); applyStageFilter(); }
+function setAdjustment(key,val){
+  draft.media[draft.activeIndex].adjustments[key] = parseInt(val,10);
+  const valEl = document.getElementById('val-'+key); if(valEl) valEl.textContent = val;
+  applyStageFilter();
+}
+function editStepBack(){ currentStep='select'; renderModal(); }
+
+/* --- DETAILS STEP (caption / location / hashtags / link) --- */
+function goToDetailsStep(){ currentStep='details'; renderModal(); }
+function renderDetailsStep(){
+  const hashtagCount = (draft.caption.match(/#[a-zA-Z0-9_]+/g)||[]).length;
+  const overLimit = draft.caption.length > 2200;
+  modalHeader.innerHTML = `
+    <button class="modal-side-btn" onclick="detailsStepBack()">Back</button>
+    <span class="modal-title">Add details</span>
+    <button class="modal-side-btn next-btn" id="shareBtn" ${overLimit?'disabled':''} onclick="publishPost()">Share</button>
+  `;
+  const media = draft.media[0];
+  modalBody.innerHTML = `
+    <div class="details-step">
+      <div class="details-media-pane"><div id="detailsMediaWrap" style="width:100%;height:100%;"></div></div>
+      <div class="details-form-pane">
+        <div class="details-scroll">
+          <div class="details-user-row">
+            <img src="https://ui-avatars.com/api/?name=John+Doe&background=F6B16E&color=fff&size=64" alt="You">
+            <span>john_doe</span>
+          </div>
+          <textarea id="captionInput" placeholder="Write a caption..." maxlength="3000" oninput="updateCaption(this.value)">${escapeHtml(draft.caption)}</textarea>
+          <div class="caption-meta ${overLimit?'over-limit':''}" id="captionMeta">${draft.caption.length}/2200 &nbsp;•&nbsp; ${hashtagCount} hashtags</div>
+
+          <div class="field-group">
+            <label>Location</label>
+            <div class="field-input-row">
+              <i class="fas fa-map-pin"></i>
+              <input type="text" id="locationInput" placeholder="Add location" value="${escapeHtml(draft.location)}" oninput="onLocationInput(this.value)" onfocus="onLocationInput(this.value)">
+              ${draft.location?'<button class="clear-field" onclick="clearLocation()"><i class="fas fa-xmark"></i></button>':''}
+            </div>
+            <div id="locationSuggestions"></div>
+          </div>
+
+          <div class="field-group">
+            <label>Link</label>
+            <div class="field-input-row">
+              <i class="fas fa-link"></i>
+              <input type="text" id="linkInput" placeholder="https://yourlink.com" value="${escapeHtml(draft.link)}" oninput="onLinkInput(this.value)">
+              ${draft.link ? '<button type="button" class="test-link-btn" onclick="testLink()">Open</button>' : ''}
+            </div>
+            <div class="field-hint" id="linkHint">${draft.link ? (isLikelyValidUrl(draft.link)?'This will open in a new tab when clicked.':'<span style="color:var(--like-red);">That does not look like a valid link.</span>') : 'Add a link and it will actually open when someone taps it.'}</div>
+          </div>
+
+          <div class="advanced-toggle" id="advToggle" onclick="toggleAdvanced()">
+            <span>Advanced settings</span><i class="fas fa-chevron-down"></i>
+          </div>
+          <div class="advanced-panel" id="advPanel">
+            <div class="toggle-row">
+              <div><div class="toggle-text">Turn off commenting</div><div class="toggle-sub">You can change this later</div></div>
+              <label class="switch"><input type="checkbox" id="commentsOffToggle" ${draft.commentsOff?'checked':''} onchange="draft.commentsOff=this.checked;"><span class="slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-text">Hide like count</div><div class="toggle-sub">Only you will see the total likes</div></div>
+              <label class="switch"><input type="checkbox" id="hideLikesToggle" ${draft.hideLikes?'checked':''} onchange="draft.hideLikes=this.checked;"><span class="slider"></span></label>
+            </div>
+          </div>
+
+          <div class="review-summary">
+            Ready to post <b>${draft.media.length}</b> ${draft.media.length>1?'items':'item'} as <b>john_doe</b>${draft.location?` from <b>${escapeHtml(draft.location)}</b>`:''}${draft.link?`, linking to <b>${escapeHtml(normalizeUrl(draft.link))}</b>`:''}.
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  const wrap = document.getElementById('detailsMediaWrap');
+  wrap.style.filter = buildFilterCSS(media.filter, media.adjustments);
+  wrap.innerHTML = media.type==='video' ? `<video src="${media.url}" muted style="width:100%;height:100%;object-fit:contain;"></video>` : `<img src="${media.url}" style="width:100%;height:100%;object-fit:contain;" alt="Post preview">`;
+}
+function detailsStepBack(){ currentStep='edit'; renderModal(); }
+function updateCaption(val){
+  draft.caption = val;
+  const hashtagCount=(val.match(/#[a-zA-Z0-9_]+/g)||[]).length;
+  const overLimit = val.length>2200;
+  document.getElementById('captionMeta').innerHTML = `${val.length}/2200 &nbsp;•&nbsp; ${hashtagCount} hashtags`;
+  document.getElementById('captionMeta').classList.toggle('over-limit', overLimit);
+  document.getElementById('shareBtn').disabled = overLimit;
+  refreshReviewSummary();
+}
+function onLocationInput(val){
+  draft.location = val;
+  const box = document.getElementById('locationSuggestions');
+  if(!val){ box.innerHTML=''; refreshReviewSummary(); return; }
+  const matches = LOCATIONS.filter(l=>l.toLowerCase().includes(val.toLowerCase())).slice(0,5);
+  box.innerHTML = matches.length ? `<div class="suggestions-list">${matches.map(m=>`<button onclick="pickLocation('${m.replace(/'/g,"\\'")}')"><i class="fas fa-map-pin"></i>${m}</button>`).join('')}</div>` : '';
+  refreshReviewSummary();
+}
+function pickLocation(loc){ draft.location=loc; document.getElementById('locationInput').value=loc; document.getElementById('locationSuggestions').innerHTML=''; renderDetailsStep(); }
+function clearLocation(){ draft.location=''; renderDetailsStep(); }
+function onLinkInput(val){
+  draft.link = val;
+  const hint = document.getElementById('linkHint');
+  if(!val){ hint.textContent='Add a link and it will actually open when someone taps it.'; hint.classList.remove('error'); }
+  else if(isLikelyValidUrl(val)){ hint.innerHTML='This will open in a new tab when clicked.'; hint.classList.remove('error'); }
+  else { hint.textContent="That doesn't look like a valid link."; hint.classList.add('error'); }
+  renderLinkTestBtn();
+  refreshReviewSummary();
+}
+function renderLinkTestBtn(){
+  const row = document.getElementById('linkInput')?.parentElement;
+  if(!row) return;
+  let btn = row.querySelector('.test-link-btn');
+  if(draft.link && !btn){
+    btn = document.createElement('button');
+    btn.type='button'; btn.className='test-link-btn'; btn.textContent='Open'; btn.onclick=testLink;
+    row.appendChild(btn);
+  } else if(!draft.link && btn){ btn.remove(); }
+}
+function testLink(){
+  if(!isLikelyValidUrl(draft.link)){ showToast('Enter a valid link first', 'error'); return; }
+  window.open(normalizeUrl(draft.link), '_blank', 'noopener');
+}
+function refreshReviewSummary(){
+  const el = document.querySelector('.review-summary');
+  if(!el) return;
+  el.innerHTML = `Ready to post <b>${draft.media.length}</b> ${draft.media.length>1?'items':'item'} as <b>john_doe</b>${draft.location?` from <b>${escapeHtml(draft.location)}</b>`:''}${draft.link?`, linking to <b>${escapeHtml(normalizeUrl(draft.link))}</b>`:''}.`;
+}
+function toggleAdvanced(){
+  document.getElementById('advToggle').classList.toggle('open');
+  document.getElementById('advPanel').classList.toggle('open');
+}
+
+/* --- SHARING / SUCCESS --- */
+function renderSharingStep(){
+  modalHeader.innerHTML = `<span style="width:60px;"></span><span class="modal-title">Sharing</span><span style="width:60px;"></span>`;
+  modalBody.innerHTML = `<div class="sharing-step"><div class="spinner"></div><p>Sharing your post...</p></div>`;
+}
+function renderSharedStep(){
+  modalHeader.innerHTML = `<span style="width:60px;"></span><span class="modal-title">Post shared</span><button class="modal-close-x" onclick="closeCreateModal()"><i class="fas fa-xmark"></i></button>`;
+  modalBody.innerHTML = `
+    <div class="success-step">
+      <div class="success-check"><i class="fas fa-check"></i></div>
+      <h3>Your post has been shared</h3>
+      <div class="success-actions">
+        <button onclick="closeCreateModal()">Done</button>
+        <button class="primary" onclick="closeCreateModal();document.getElementById('feedLayout').scrollIntoView({behavior:'smooth'});">View post</button>
+      </div>
+    </div>
+  `;
+}
+
+function publishPost(){
+  if(draft.caption.length>2200) return;
+  if(draft.link && !isLikelyValidUrl(draft.link)){ showToast('Please fix the link before posting', 'error'); return; }
+  currentStep='sharing'; renderModal();
+  setTimeout(()=>{
+    const newPost = {
+      id: uid(),
+      username:'john_doe',
+      avatar:'https://ui-avatars.com/api/?name=John+Doe&background=F6B16E&color=fff&size=64',
+      media: draft.media.map(m=>({type:m.type, url:m.url, filter:m.filter, adjustments:{...m.adjustments}})),
+      caption: draft.caption,
+      location: draft.location,
+      link: draft.link,
+      commentsOff: draft.commentsOff,
+      hideLikes: draft.hideLikes,
+      likes: 0, liked:false, saved:false,
+      timestamp: Date.now(),
+      activeMediaIndex: 0
+    };
+    posts.unshift(newPost);
+    renderFeed();
+    currentStep='shared'; renderModal();
+  }, 1100);
+}
+
+/* ============================================================================================
+   FEED RENDERING
+   ============================================================================================ */
+function renderFeed(){
+  const layout = document.getElementById('feedLayout');
+  if(!posts.length){
+    layout.innerHTML = `<div class="empty-feed"><i class="fas fa-camera-retro"></i><p>No posts yet. Tap "New post" to share your first one.</p></div>`;
+    return;
+  }
+  layout.innerHTML = posts.map(p=>renderPostCard(p)).join('');
+}
+function renderPostCard(p){
+  const idx = p.activeMediaIndex||0;
+  const media = p.media[idx];
+  const captionHtml = linkify(p.caption);
+  return `
+  <article class="post-card" data-post-id="${p.id}">
+    <div class="post-card-header">
+      <img class="post-avatar" src="${p.avatar}" alt="${escapeHtml(p.username)}">
+      <div class="post-user-meta">
+        <div class="post-username">${escapeHtml(p.username)}</div>
+        ${p.location ? `<div class="post-location">${escapeHtml(p.location)}</div>` : ''}
+      </div>
+      <button class="post-menu-btn" onclick="openPostMenu('${p.id}', event)" aria-label="Post options"><i class="fas fa-ellipsis"></i></button>
+    </div>
+    <div class="post-media" style="aspect-ratio:${media.type==='video'?'16/9':'4/5'};">
+      ${media.type==='video'
+        ? `<video src="${media.url}" style="filter:${buildFilterCSS(media.filter,media.adjustments)}" controls muted loop></video>`
+        : `<img src="${media.url}" alt="Post media" loading="lazy" style="filter:${buildFilterCSS(media.filter,media.adjustments)}">`}
+      ${p.media.length>1 ? `
+        <button class="carousel-arrow prev" onclick="carouselNav('${p.id}',-1)" ${idx===0?'style="visibility:hidden;"':''}><i class="fas fa-chevron-left"></i></button>
+        <button class="carousel-arrow next" onclick="carouselNav('${p.id}',1)" ${idx===p.media.length-1?'style="visibility:hidden;"':''}><i class="fas fa-chevron-right"></i></button>
+        <div class="post-carousel-dots">${p.media.map((_,i)=>`<span class="${i===idx?'active':''}"></span>`).join('')}</div>
+        <div class="media-count-badge">${idx+1}/${p.media.length}</div>
+      `:''}
+    </div>
+    <div class="post-actions">
+      <button class="${p.liked?'liked':''}" onclick="toggleLike('${p.id}')" aria-label="Like"><i class="${p.liked?'fas':'far'} fa-heart"></i></button>
+      <button aria-label="Comment" onclick="${p.commentsOff?`showToast('Commenting is off for this post','info')`:`showToast('💬 Comments opened')`}"><i class="far fa-comment"></i></button>
+      <button aria-label="Share" onclick="showToast('🔗 Share sheet opened')"><i class="far fa-paper-plane"></i></button>
+      <span class="spacer"></span>
+      <button class="${p.saved?'saved':''}" onclick="toggleSave('${p.id}')" aria-label="Save"><i class="${p.saved?'fas':'far'} fa-bookmark"></i></button>
+    </div>
+    <div class="post-body">
+      ${p.hideLikes ? '' : `<div class="post-likes">${p.likes.toLocaleString()} likes</div>`}
+      <div class="post-caption"><span class="cap-username">${escapeHtml(p.username)}</span>${captionHtml}</div>
+      ${p.link ? `<div style="margin-top:6px;"><a class="post-link" href="${normalizeUrl(p.link)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-link"></i> ${escapeHtml(normalizeUrl(p.link))}</a></div>` : ''}
+      ${p.commentsOff ? `<div class="post-comments-off"><i class="fas fa-comment-slash"></i> Comments are turned off</div>` : ''}
+      <div class="post-timestamp">${timeAgo(p.timestamp)}</div>
+    </div>
+  </article>`;
+}
+function carouselNav(postId, delta){
+  const p = posts.find(x=>x.id===postId); if(!p) return;
+  p.activeMediaIndex = Math.max(0, Math.min(p.media.length-1, (p.activeMediaIndex||0)+delta));
+  renderFeed();
+}
+function toggleLike(postId){
+  const p = posts.find(x=>x.id===postId); if(!p) return;
+  p.liked = !p.liked; p.likes += p.liked ? 1 : -1;
+  renderFeed();
+}
+function toggleSave(postId){
+  const p = posts.find(x=>x.id===postId); if(!p) return;
+  p.saved = !p.saved;
+  showToast(p.saved ? '📌 Saved to your collection' : 'Removed from saved');
+  renderFeed();
+}
+
+/* ============================================================================================
+   POST OPTIONS (THREE-DOT) MENU
+   ============================================================================================ */
+const postMenuOverlay = document.getElementById('postMenuOverlay');
+const postOptionsMenu = document.getElementById('postOptionsMenu');
+function openPostMenu(postId, e){
+  if(e) e.stopPropagation();
+  activeMenuPostId = postId;
+  const p = posts.find(x=>x.id===postId);
+  if(!p) return;
+  postOptionsMenu.innerHTML = `
+    <button onclick="startEditField('caption')"><i class="fas fa-pen"></i> Edit caption</button>
+    <button onclick="startEditField('location')"><i class="fas fa-map-pin"></i> Edit location</button>
+    <button onclick="startEditField('link')"><i class="fas fa-link"></i> ${p.link ? 'Edit link' : 'Add link'}</button>
+    <button onclick="toggleCommentsFromMenu()"><i class="fas fa-comment-slash"></i> ${p.commentsOff ? 'Turn on commenting' : 'Turn off commenting'}</button>
+    <button onclick="showAboutAccount()"><i class="fas fa-circle-info"></i> About this account</button>
+    <div class="menu-gap"></div>
+    <button class="danger" onclick="deletePostFromMenu()"><i class="fas fa-trash"></i> Delete</button>
+    <button class="cancel-btn" onclick="closePostMenu()">Cancel</button>
+  `;
+  postMenuOverlay.classList.add('active');
+}
+function closePostMenu(){ postMenuOverlay.classList.remove('active'); activeMenuPostId=null; }
+postMenuOverlay.addEventListener('click', e=>{ if(e.target===postMenuOverlay) closePostMenu(); });
+
+function toggleCommentsFromMenu(){
+  const p = posts.find(x=>x.id===activeMenuPostId); if(!p) return;
+  p.commentsOff = !p.commentsOff;
+  showToast(p.commentsOff ? 'Commenting turned off' : 'Commenting turned on');
+  closePostMenu(); renderFeed();
+}
+function showAboutAccount(){
+  showToast('john_doe joined Gymingle in 2024 · Fitness creator');
+  closePostMenu();
+}
+function deletePostFromMenu(){
+  const id = activeMenuPostId;
+  closePostMenu();
+  if(!confirm('Delete this post? This cannot be undone.')) return;
+  posts = posts.filter(x=>x.id!==id);
+  showToast('Post deleted');
+  renderFeed();
+}
+
+/* ============================================================================================
+   EDIT FIELD MODAL (caption / location / link on an existing post)
+   ============================================================================================ */
+const editFieldOverlay = document.getElementById('editFieldOverlay');
+const editFieldModal = document.getElementById('editFieldModal');
+function startEditField(field){
+  const postId = activeMenuPostId;
+  closePostMenu();
+  const p = posts.find(x=>x.id===postId); if(!p) return;
+  editingPost = {id:postId, field};
+  let bodyHtml='', title='';
+  if(field==='caption'){
+    title='Edit caption';
+    bodyHtml = `<textarea id="editFieldInput" maxlength="3000">${escapeHtml(p.caption)}</textarea><div class="field-hint" id="editFieldHint">${p.caption.length}/2200 characters</div>`;
+  } else if(field==='location'){
+    title='Edit location';
+    bodyHtml = `<input type="text" id="editFieldInput" placeholder="Add location" value="${escapeHtml(p.location)}" oninput="filterEditLocationSuggestions(this.value)">
+                <div id="editLocationSuggestions"></div>
+                <div class="field-hint">Start typing to see nearby gyms and studios.</div>`;
+  } else if(field==='link'){
+    title = p.link ? 'Edit link' : 'Add link';
+    bodyHtml = `<input type="text" id="editFieldInput" placeholder="https://yourlink.com" value="${escapeHtml(p.link)}" oninput="validateEditLink(this.value)">
+                <div class="field-hint" id="editFieldHint">${p.link?'This link opens in a new tab when tapped.':'Paste a link — it will actually open when tapped.'}</div>`;
+  }
+  editFieldModal.innerHTML = `
+    <div class="modal-header">
+      <button class="modal-close-x" onclick="closeEditFieldModal()"><i class="fas fa-xmark"></i></button>
+      <span class="modal-title">${title}</span>
+      <span style="width:32px;"></span>
+    </div>
+    <div class="edit-field-body">
+      ${bodyHtml}
+      <div class="edit-field-actions">
+        <button onclick="closeEditFieldModal()">Cancel</button>
+        <button class="primary" onclick="saveEditField()">Save</button>
+      </div>
+    </div>
+  `;
+  editFieldOverlay.classList.add('active');
+  if(field==='caption'){
+    const ta = document.getElementById('editFieldInput');
+    ta.addEventListener('input', ()=>{
+      document.getElementById('editFieldHint').textContent = `${ta.value.length}/2200 characters`;
+    });
+  }
+}
+function filterEditLocationSuggestions(val){
+  const box=document.getElementById('editLocationSuggestions');
+  if(!val){ box.innerHTML=''; return; }
+  const matches = LOCATIONS.filter(l=>l.toLowerCase().includes(val.toLowerCase())).slice(0,5);
+  box.innerHTML = matches.length ? `<div class="suggestions-list" style="position:static;box-shadow:none;margin-top:6px;">${matches.map(m=>`<button onclick="document.getElementById('editFieldInput').value='${m.replace(/'/g,"\\'")}';document.getElementById('editLocationSuggestions').innerHTML='';"><i class="fas fa-map-pin"></i>${m}</button>`).join('')}</div>` : '';
+}
+function validateEditLink(val){
+  const hint = document.getElementById('editFieldHint');
+  if(!val){ hint.textContent='Paste a link — it will actually open when tapped.'; hint.classList.remove('error'); return; }
+  if(isLikelyValidUrl(val)){ hint.textContent='This link opens in a new tab when tapped.'; hint.classList.remove('error'); }
+  else { hint.textContent="That doesn't look like a valid link."; hint.classList.add('error'); }
+}
+function closeEditFieldModal(){ editFieldOverlay.classList.remove('active'); editingPost=null; }
+editFieldOverlay.addEventListener('click', e=>{ if(e.target===editFieldOverlay) closeEditFieldModal(); });
+
+function saveEditField(){
+  if(!editingPost) return;
+  const p = posts.find(x=>x.id===editingPost.id); if(!p) return;
+  const val = document.getElementById('editFieldInput').value;
+  if(editingPost.field==='caption'){
+    if(val.length>2200){ showToast('Caption is too long', 'error'); return; }
+    p.caption = val;
+  } else if(editingPost.field==='location'){
+    p.location = val.trim();
+  } else if(editingPost.field==='link'){
+    if(val && !isLikelyValidUrl(val)){ showToast('Please enter a valid link', 'error'); return; }
+    p.link = val.trim();
+  }
+  closeEditFieldModal();
+  showToast('Post updated');
+  renderFeed();
+}
+
+/* ============================================================================================
+   INIT
+   ============================================================================================ */
+document.addEventListener('DOMContentLoaded', function(){
+  // Initialize theme first
+  initTheme();
+  
+  // Wire up theme toggle
+  document.getElementById('themeToggleBtn')?.addEventListener('click', toggleTheme);
+  
+  renderFeed();
+  
+  console.log('📸 Create screen (Instagram-style) initialized!');
+  console.log('🌓 Theme:', currentTheme);
+  console.log('📦 Posts loaded:', posts.length);
+  console.log('💾 Storage backend:', storageBackend);
+});
+
+// Expose functions globally
+window.showToast=showToast; window.handleLogout=handleLogout; window.toggleTheme=toggleTheme; window.goHome=goHome;
+window.openCreateModal=openCreateModal; window.requestCloseCreateModal=requestCloseCreateModal; window.closeCreateModal=closeCreateModal;
+window.addSampleMedia=addSampleMedia; window.stageNav=stageNav; window.removeCurrentMedia=removeCurrentMedia; window.setCropAspect=setCropAspect;
+window.setEditTab=setEditTab; window.setFilter=setFilter; window.setAdjustment=setAdjustment; window.editStepBack=editStepBack;
+window.goToDetailsStep=goToDetailsStep; window.detailsStepBack=detailsStepBack; window.updateCaption=updateCaption;
+window.onLocationInput=onLocationInput; window.pickLocation=pickLocation; window.clearLocation=clearLocation;
+window.onLinkInput=onLinkInput; window.testLink=testLink; window.toggleAdvanced=toggleAdvanced; window.publishPost=publishPost;
+window.carouselNav=carouselNav; window.toggleLike=toggleLike; window.toggleSave=toggleSave;
+window.openPostMenu=openPostMenu; window.closePostMenu=closePostMenu; window.toggleCommentsFromMenu=toggleCommentsFromMenu;
+window.showAboutAccount=showAboutAccount; window.deletePostFromMenu=deletePostFromMenu;
+window.startEditField=startEditField; window.filterEditLocationSuggestions=filterEditLocationSuggestions;
+window.validateEditLink=validateEditLink; window.closeEditFieldModal=closeEditFieldModal; window.saveEditField=saveEditField;
+</script>
+
+<script src="js/config.js"></script>
+<script src="js/auth-guard.js"></script>
+    <script src="js/unread-badge.js"></script>
+<script src="js/create-sync.js"></script>
+
+</body>
+</html>

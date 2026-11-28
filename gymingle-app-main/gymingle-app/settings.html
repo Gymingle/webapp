@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Gymingle – Edit Profile</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="images/Gylogo.png">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- =============================================
+    CRITICAL: Prevent Theme Flicker - Apply theme before render
+    ============================================= -->
+    <script>
+        (function() {
+            try {
+                // Check localStorage for saved theme (using consistent key)
+                const savedTheme = localStorage.getItem('gymingle_theme');
+                if (savedTheme === 'light' || savedTheme === 'dark') {
+                    document.documentElement.setAttribute('data-theme', savedTheme);
+                    // Also update meta theme-color for mobile
+                    if (savedTheme === 'dark') {
+                        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0a0a0a');
+                    } else {
+                        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffffff');
+                    }
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0a0a0a');
+                }
+            } catch (e) {
+                // Ignore localStorage errors in sandboxed environments
+            }
+        })();
+    </script>
+    
+    <style>
+        /* ============================================
+           CSS VARIABLES & RESET
+           ============================================ */
+        :root {
+            --bg-primary: #ffffff;
+            --bg-secondary: #fafafa;
+            --bg-card: #ffffff;
+            --bg-sidebar: #ffffff;
+            --bg-input: #f0f0f0;
+            --text-primary: #262626;
+            --text-secondary: #8e8e8e;
+            --text-muted: #a0a0a0;
+            --border-color: #dbdbdb;
+            --border-light: #efefef;
+            --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.12);
+            --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.16);
+            --accent: #F6B16E;
+            --accent-dark: #e09545;
+            --accent-light: rgba(246, 177, 110, 0.12);
+            --like-red: #ed4956;
+            --blue: #0095f6;
+            --success: #10b981;
+            --gold: #f59e0b;
+            --danger: #ef4444;
+            
+            --sidebar-width: 240px;
+            --sidebar-collapsed: 72px;
+            --bottom-nav-height: 56px;
+            
+            --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --font-heading: 'Montserrat', 'Inter', sans-serif;
+            
+            --transition-fast: 0.2s ease;
+            --transition-med: 0.3s ease;
+            --transition-slow: 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        
+        /* Theme Transition Styles */
+        * {
+            transition: background-color 0.3s ease, 
+                        color 0.3s ease, 
+                        border-color 0.3s ease, 
+                        box-shadow 0.3s ease,
+                        transform 0.2s ease;
+        }
+        
+        [data-theme="dark"] {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #121212;
+            --bg-card: #1a1a1a;
+            --bg-sidebar: #121212;
+            --bg-input: #2a2a2a;
+            --text-primary: #f5f5f5;
+            --text-secondary: #a8a8a8;
+            --text-muted: #777777;
+            --border-color: #2a2a2a;
+            --border-light: #222222;
+            --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.4);
+            --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.5);
+            --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.6);
+        }
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html, body {
+            height: 100%;
+            font-family: var(--font-primary);
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
+        
+        /* ============================================
+           SIDEBAR
+           ============================================ */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            padding: 20px 12px 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 100;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 90;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.2s ease, visibility 0.2s ease;
+        }
+
+        .sidebar-backdrop.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .sidebar.mobile-open {
+            display: flex;
+            position: fixed;
+            width: min(320px, 85vw);
+            max-width: 320px;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            box-shadow: 4px 0 30px rgba(0, 0, 0, 0.15);
+            z-index: 100;
+            background: var(--bg-sidebar);
+        }
+
+        .sidebar.mobile-open .sidebar-logo span,
+        .sidebar.mobile-open .sidebar-nav a .nav-label,
+        .sidebar.mobile-open .sidebar-nav a .nav-badge,
+        .sidebar.mobile-open .sidebar-bottom .more-btn span {
+            display: inline-flex !important;
+        }
+
+        .sidebar.mobile-open .sidebar-nav a {
+            justify-content: flex-start;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            padding: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .mobile-menu-btn:hover {
+            background: var(--accent-light);
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            padding: 8px 12px 16px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-logo img { height: 32px; width: auto; margin-right: 10px; flex-shrink: 0; }
+        .sidebar-logo span {
+            font-family: var(--font-heading);
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+            white-space: nowrap;
+        }
+        .sidebar-logo .logo-accent { color: var(--accent); }
+        
+        .sidebar-nav {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all var(--transition-fast);
+            position: relative;
+            white-space: nowrap;
+        }
+        
+        .sidebar-nav a:hover { background-color: var(--accent-light); }
+        .sidebar-nav a.active { background-color: var(--accent-light); font-weight: 600; }
+        .sidebar-nav a.active::before {
+            content: '';
+            position: absolute;
+            left: -12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 24px;
+            background: var(--accent);
+            border-radius: 0 4px 4px 0;
+        }
+        .sidebar-nav a i { font-size: 1.3rem; width: 24px; text-align: center; color: var(--text-secondary); transition: color var(--transition-fast); flex-shrink: 0; }
+        .sidebar-nav a.active i, .sidebar-nav a:hover i { color: var(--accent); }
+        .sidebar-nav a .nav-label { flex: 1; }
+        .sidebar-nav a .nav-badge {
+            background: var(--like-red);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 50px;
+            min-width: 20px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-bottom {
+            padding: 16px 0 20px;
+            border-top: 1px solid var(--border-color);
+            margin-top: auto;
+            flex-shrink: 0;
+        }
+        
+        .sidebar-bottom .more-btn {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            background: none;
+            border: none;
+            width: 100%;
+            font-family: var(--font-primary);
+        }
+        .sidebar-bottom .more-btn:hover { background-color: var(--accent-light); }
+        .sidebar-bottom .more-btn i { font-size: 1.3rem; width: 24px; text-align: center; color: var(--text-secondary); flex-shrink: 0; }
+        
+        /* ============================================
+           MORE MENU
+           ============================================ */
+        .more-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        .more-overlay.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .more-menu {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 16px 0;
+            min-width: 300px;
+            max-width: 400px;
+            width: 90vw;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            animation: slideUp 0.25s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        
+        .more-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 24px;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background var(--transition-fast);
+            border: none;
+            background: none;
+            width: 100%;
+            font-family: var(--font-primary);
+            text-align: left;
+        }
+        .more-menu-item:hover { background: var(--accent-light); }
+        .more-menu-item i { width: 20px; font-size: 1.1rem; color: var(--text-secondary); flex-shrink: 0; }
+        .more-menu-item .menu-icon-accent { color: var(--accent); }
+        .more-menu-divider { height: 1px; background: var(--border-color); margin: 8px 16px; }
+        
+        /* ============================================
+           MAIN CONTENT
+           ============================================ */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            padding: 0 20px 20px;
+            min-height: 100vh;
+            transition: margin-left 0.3s ease, background-color 0.3s ease;
+        }
+        
+        /* ============================================
+           EDIT PROFILE TOP BAR
+           ============================================ */
+        .edit-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            position: sticky;
+            top: 0;
+            background: var(--bg-secondary);
+            z-index: 50;
+            transition: background-color 0.3s ease;
+        }
+        
+        .edit-topbar .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .edit-topbar .topbar-left .back-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: all var(--transition-fast);
+        }
+        
+        .edit-topbar .topbar-left .back-btn:hover {
+            color: var(--text-primary);
+            background: var(--accent-light);
+        }
+        
+        .edit-topbar .topbar-left .topbar-title {
+            font-family: var(--font-heading);
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+        
+        .edit-topbar .topbar-right .save-btn {
+            padding: 8px 24px;
+            border: none;
+            border-radius: 50px;
+            background: var(--accent);
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-family: var(--font-primary);
+        }
+        
+        .edit-topbar .topbar-right .save-btn:hover {
+            background: var(--accent-dark);
+            transform: translateY(-2px);
+        }
+        
+        /* ============================================
+           EDIT PROFILE FORM
+           ============================================ */
+        .edit-layout {
+            max-width: 700px;
+            margin: 0 auto;
+            padding-top: 10px;
+        }
+        
+        .edit-section {
+            margin-bottom: 20px;
+        }
+        
+        .edit-section .section-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            padding: 0 4px;
+        }
+        
+        .edit-field {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 4px;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .edit-field .field-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .edit-field input,
+        .edit-field textarea,
+        .edit-field select {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            font-family: var(--font-primary);
+            resize: vertical;
+        }
+        
+        .edit-field textarea {
+            min-height: 80px;
+        }
+        
+        .edit-field .char-count {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-align: right;
+            margin-top: 4px;
+        }
+        
+        /* Teach & Grow Fields */
+        .teach-grow-edit {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        
+        .teach-grow-edit .tg-edit-field {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px 16px;
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .teach-grow-edit .tg-edit-field .field-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .teach-grow-edit .tg-edit-field input {
+            width: 100%;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            font-family: var(--font-primary);
+        }
+        
+        .teach-grow-edit .tg-edit-field .tg-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        
+        .teach-grow-edit .tg-edit-field .tg-tags .tg-tag {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px 2px 12px;
+            border-radius: 50px;
+            background: var(--accent-light);
+            color: var(--accent);
+            font-size: 0.8rem;
+            border: 1px solid rgba(246, 177, 110, 0.2);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .teach-grow-edit .tg-edit-field .tg-tags .tg-tag .tg-remove {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.7rem;
+            padding: 0 2px;
+        }
+        
+        .teach-grow-edit .tg-edit-field .tg-tags .tg-tag .tg-remove:hover {
+            color: var(--danger);
+        }
+        
+        /* Link items */
+        .link-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: var(--accent-light);
+            border-radius: 8px;
+            margin-bottom: 6px;
+            border: 1px solid rgba(246, 177, 110, 0.2);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .link-item .link-info {
+            flex: 1;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+        }
+        
+        .link-item .link-info .link-title {
+            font-weight: 600;
+        }
+        
+        .link-item .link-info .link-url {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            display: block;
+            word-break: break-all;
+        }
+        
+        .link-item .link-remove {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.9rem;
+            padding: 4px;
+            transition: color var(--transition-fast);
+        }
+        
+        .link-item .link-remove:hover {
+            color: var(--danger);
+        }
+        
+        /* ============================================
+           ADD LINK MODAL
+           ============================================ */
+        .link-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 998;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s ease;
+        }
+        
+        .link-modal-overlay.active { display: flex; }
+        
+        .link-modal {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 28px 24px 24px;
+            max-width: 440px;
+            width: 90vw;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            animation: slideUp 0.3s cubic-bezier(0.19, 1, 0.22, 1);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        
+        .link-modal .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .link-modal .modal-header h3 {
+            font-family: var(--font-heading);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        
+        .link-modal .modal-header .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: all var(--transition-fast);
+        }
+        
+        .link-modal .modal-header .modal-close:hover {
+            background: var(--accent-light);
+        }
+        
+        .link-modal .modal-body .modal-input {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-input);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-family: var(--font-primary);
+            margin-bottom: 12px;
+            transition: border-color var(--transition-fast), background-color 0.3s ease;
+        }
+        
+        .link-modal .modal-body .modal-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .link-modal .modal-actions {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .link-modal .modal-actions .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 50px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            font-family: var(--font-primary);
+        }
+        
+        .link-modal .modal-actions .modal-btn.primary {
+            background: var(--accent);
+            color: var(--text-primary);
+        }
+        
+        .link-modal .modal-actions .modal-btn.primary:hover {
+            background: var(--accent-dark);
+            transform: translateY(-2px);
+        }
+        
+        .link-modal .modal-actions .modal-btn.secondary {
+            background: var(--bg-input);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .link-modal .modal-actions .modal-btn.secondary:hover {
+            background: var(--accent-light);
+            border-color: var(--accent);
+        }
+        
+        /* ============================================
+           BOTTOM NAV
+           ============================================ */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--bottom-nav-height);
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            display: none;
+            justify-content: space-around;
+            align-items: center;
+            padding: 4px 0 env(safe-area-inset-bottom, 4px);
+            z-index: 100;
+            transition: background-color 0.3s ease;
+        }
+        
+        .bottom-nav a {
+            color: var(--text-secondary);
+            font-size: 1.4rem;
+            text-decoration: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            transition: all var(--transition-fast);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .bottom-nav a:hover { color: var(--text-primary); }
+        .bottom-nav a.active { color: var(--text-primary); }
+        .bottom-nav .nav-profile {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid transparent;
+            transition: border var(--transition-fast);
+        }
+        .bottom-nav .nav-profile.active { border-color: var(--accent); }
+        .bottom-nav .nav-create {
+            background: var(--accent);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin-top: -12px;
+            box-shadow: 0 4px 12px rgba(246, 177, 110, 0.35);
+            transition: all var(--transition-fast);
+        }
+        .bottom-nav .nav-create:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(246, 177, 110, 0.5); }
+        
+        /* ============================================
+           TOAST
+           ============================================ */
+        .toast-notification {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            padding: 12px 24px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            z-index: 9999;
+            font-family: var(--font-primary);
+            font-size: 0.9rem;
+            font-weight: 500;
+            min-width: 200px;
+            max-width: 90vw;
+            text-align: center;
+            transition: opacity 0.3s ease;
+            opacity: 1;
+            animation: slideUp 0.3s ease;
+        }
+        
+        /* ============================================
+           RESPONSIVE
+           ============================================ */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: var(--sidebar-collapsed);
+                padding: 12px 8px 0;
+            }
+            .sidebar-logo span, .sidebar-nav a .nav-label, .sidebar-nav a .nav-badge, .sidebar-bottom .more-btn span { display: none; }
+            .sidebar-nav a { justify-content: center; padding: 12px; }
+            .sidebar-nav a i { font-size: 1.5rem; width: auto; }
+            .sidebar-nav a.active::before { display: none; }
+            .sidebar-bottom .more-btn { justify-content: center; padding: 12px; }
+            .sidebar-bottom .more-btn i { font-size: 1.5rem; width: auto; }
+            .main-content { margin-left: var(--sidebar-collapsed); }
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .mobile-menu-btn { display: inline-flex; }
+            .main-content { margin-left: 0; padding: 0 12px calc(var(--bottom-nav-height) + 16px); }
+            .bottom-nav { display: flex; }
+            .edit-topbar .topbar-title { font-size: 1.1rem; }
+            .teach-grow-edit { grid-template-columns: 1fr; }
+            .link-modal { padding: 20px 16px; }
+            .link-modal .modal-actions { flex-direction: column; }
+        }
+        
+        @media (max-width: 480px) {
+            .edit-topbar .topbar-title { font-size: 1rem; }
+            .edit-field { padding: 10px 12px; }
+            .edit-field input, .edit-field textarea { font-size: 0.85rem; }
+            .edit-topbar .topbar-right .save-btn { padding: 6px 16px; font-size: 0.85rem; }
+            .link-modal { padding: 16px 12px; }
+        }
+        
+        @supports (padding: max(0px)) {
+            .bottom-nav { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+            .main-content { padding-bottom: max(16px, calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 16px)); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================
+    SIDEBAR
+    ============================================ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <img src="images/Gylogo.png" alt="Gymingle" onerror="this.onerror=null;this.src=window.GYMINGLE_LOGO_DATA_URI;">
+            <span>Gym<span class="logo-accent">ingle</span></span>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav">
+            <a href="dashboard.html" data-page="feed"><i class="fas fa-house"></i><span class="nav-label">Home</span></a>
+            <a href="search.html" data-page="search"><i class="fas fa-search"></i><span class="nav-label">Search</span></a>
+            <a href="mingle.html" data-page="mingle"><i class="fas fa-heart"></i><span class="nav-label">Mingle</span></a>
+            <a href="messages.html" data-page="messages"><i class="fas fa-paper-plane"></i><span class="nav-label">Messages</span></a>
+            <a href="notifications.html" data-page="tingles"><i class="fas fa-bell"></i><span class="nav-label">Tingles</span><span class="nav-badge" style="display:none">0</span></a>
+            <a href="create.html" data-page="create"><i class="fas fa-plus-square"></i><span class="nav-label">Create</span></a>
+            <a href="profile.html" data-page="profile"><i class="fas fa-user-circle"></i><span class="nav-label">Profile</span></a>
+        </nav>
+        <div class="sidebar-bottom">
+            <button class="more-btn" id="moreBtn"><i class="fas fa-bars"></i><span>More</span></button>
+        </div>
+    </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- ============================================
+    MORE OVERLAY
+    ============================================ -->
+    <div class="more-overlay" id="moreOverlay">
+        <div class="more-menu">
+            <button class="more-menu-item" onclick="window.location.href='settings.html'"><i class="fas fa-gear"></i> Settings</button>
+            <button class="more-menu-item" onclick="window.location.href='settings.html#activity'"><i class="fas fa-clock"></i> Your Activity</button>
+            <button class="more-menu-item" onclick="window.location.href='profile.html#saved'"><i class="fas fa-bookmark"></i> Saved</button>
+            <button class="more-menu-item" id="themeToggleBtn"><i class="fas fa-moon" id="themeIcon"></i> <span id="themeLabel">Switch Appearance</span></button>
+            <button class="more-menu-item" onclick="window.location.href='settings.html#report'"><i class="fas fa-flag"></i> Report a Problem</button>
+            <div class="more-menu-divider"></div>
+            <button class="more-menu-item" onclick="window.location.href='settings.html#accounts'"><i class="fas fa-exchange-alt"></i> Switch Accounts</button>
+            <button class="more-menu-item" onclick="handleLogout()"><i class="fas fa-sign-out-alt menu-icon-accent"></i> Log Out</button>
+        </div>
+    </div>
+
+    <!-- ============================================
+    ADD LINK MODAL
+    ============================================ -->
+    <div class="link-modal-overlay" id="linkModalOverlay">
+        <div class="link-modal">
+            <div class="modal-header">
+                <h3>🔗 Add Link</h3>
+                <button class="modal-close" onclick="closeLinkModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <input class="modal-input" id="linkTitleInput" type="text" placeholder="Title (e.g. YouTube, Website)">
+                <input class="modal-input" id="linkUrlInput" type="url" placeholder="URL (e.g. https://example.com)">
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn secondary" onclick="closeLinkModal()">Cancel</button>
+                <button class="modal-btn primary" onclick="addLink()">Add Link</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+    MAIN CONTENT
+    ============================================ -->
+    <main class="main-content" id="mainContent">
+        
+        <!-- EDIT PROFILE TOP BAR -->
+        <div class="edit-topbar">
+            <div class="topbar-left">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open navigation menu"><i class="fas fa-bars"></i></button>
+                <button class="back-btn" onclick="goToProfile()"><i class="fas fa-arrow-left"></i></button>
+                <span class="topbar-title">✏️ Edit Profile</span>
+            </div>
+            <div class="topbar-right">
+                <button class="save-btn" onclick="saveProfile()">Save</button>
+            </div>
+        </div>
+
+        <!-- EDIT PROFILE LAYOUT -->
+        <div class="edit-layout">
+            
+            <!-- Name -->
+            <div class="edit-section">
+                <div class="section-title">Basic Info</div>
+                <div class="edit-field">
+                    <label class="field-label">Username</label>
+                    <input type="text" id="editUsername" value="johndoe_fit">
+                </div>
+                <div class="edit-field">
+                    <label class="field-label">Full Name</label>
+                    <input type="text" id="editFullName" value="John Doe">
+                </div>
+            </div>
+
+            <!-- Date of Birth -->
+            <div class="edit-section">
+                <div class="section-title">Date of Birth</div>
+                <div class="edit-field">
+                    <label class="field-label">Birthday</label>
+                    <input type="date" id="editDob" value="1996-05-15">
+                </div>
+            </div>
+
+            <!-- Bio -->
+            <div class="edit-section">
+                <div class="section-title">Bio</div>
+                <div class="edit-field">
+                    <label class="field-label">About you</label>
+                    <textarea id="editBio" placeholder="Write something about yourself..." oninput="updateBioCount()">💪 Fitness enthusiast | Bodybuilder | Helping others achieve their fitness goals 🏋️</textarea>
+                    <div class="char-count"><span id="bioCount">102</span> / 200 characters</div>
+                </div>
+            </div>
+
+            <!-- Hashtags -->
+            <div class="edit-section">
+                <div class="section-title">Hashtags</div>
+                <div class="edit-field">
+                    <label class="field-label">Your interests (comma separated)</label>
+                    <input type="text" id="editHashtags" value="fitness, bodybuilding, gym, nutrition, motivation">
+                </div>
+            </div>
+
+            <!-- Gender -->
+            <div class="edit-section">
+                <div class="section-title">Gender</div>
+                <div class="edit-field">
+                    <label class="field-label">Select gender</label>
+                    <select id="editGender">
+                        <option value="male" selected>Male</option>
+                        <option value="female">Female</option>
+                        <option value="other">Other</option>
+                        <option value="prefer_not_to_say">Prefer not to say</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Links -->
+            <div class="edit-section">
+                <div class="section-title">Links</div>
+                <div id="linksContainer">
+                    <div class="link-item">
+                        <div class="link-info">
+                            <span class="link-title">🌐 Website</span>
+                            <span class="link-url">myfitnessjourney.com</span>
+                        </div>
+                        <button class="link-remove" onclick="removeLink(this)"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="link-item">
+                        <div class="link-info">
+                            <span class="link-title">📺 YouTube</span>
+                            <span class="link-url">youtube.com/c/myfitness</span>
+                        </div>
+                        <button class="link-remove" onclick="removeLink(this)"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="link-item">
+                        <div class="link-info">
+                            <span class="link-title">📸 Instagram</span>
+                            <span class="link-url">instagram.com/johndoe_fit</span>
+                        </div>
+                        <button class="link-remove" onclick="removeLink(this)"><i class="fas fa-times"></i></button>
+                    </div>
+                </div>
+                <button style="margin-top:8px;padding:8px 16px;border-radius:50px;border:1px dashed var(--border-color);background:transparent;color:var(--text-secondary);cursor:pointer;font-family:var(--font-primary);font-size:0.85rem;transition:all var(--transition-fast);width:100%;" onclick="openLinkModal()">
+                    <i class="fas fa-plus"></i> Add Link
+                </button>
+            </div>
+
+            <!-- Teach & Grow -->
+            <div class="edit-section">
+                <div class="section-title">Teach & Grow</div>
+                <div class="teach-grow-edit">
+                    <div class="tg-edit-field">
+                        <label class="field-label"><i class="fas fa-chalkboard-teacher"></i> Teach</label>
+                        <input type="text" id="editTeachInput" placeholder="Add skill..." onkeypress="if(event.key==='Enter'){addTeachTag();}">
+                        <div class="tg-tags" id="teachTags">
+                            <span class="tg-tag">🏋️ Gym Training <button class="tg-remove" onclick="removeTeachTag(this)">×</button></span>
+                            <span class="tg-tag">🥗 Diet Planning <button class="tg-remove" onclick="removeTeachTag(this)">×</button></span>
+                            <span class="tg-tag">🧘 Yoga <button class="tg-remove" onclick="removeTeachTag(this)">×</button></span>
+                            <span class="tg-tag">💪 Bodybuilding <button class="tg-remove" onclick="removeTeachTag(this)">×</button></span>
+                        </div>
+                    </div>
+                    <div class="tg-edit-field">
+                        <label class="field-label"><i class="fas fa-graduation-cap"></i> Learn</label>
+                        <input type="text" id="editLearnInput" placeholder="Add skill..." onkeypress="if(event.key==='Enter'){addLearnTag();}">
+                        <div class="tg-tags" id="learnTags">
+                            <span class="tg-tag">🏃 CrossFit <button class="tg-remove" onclick="removeLearnTag(this)">×</button></span>
+                            <span class="tg-tag">🥋 Martial Arts <button class="tg-remove" onclick="removeLearnTag(this)">×</button></span>
+                            <span class="tg-tag">🧠 Nutrition Science <button class="tg-remove" onclick="removeLearnTag(this)">×</button></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interests -->
+            <div class="edit-section">
+                <div class="section-title">Interests</div>
+                <div class="edit-field">
+                    <label class="field-label">Tell us about your interests</label>
+                    <textarea id="editInterests" placeholder="What are you passionate about?">Fitness, bodybuilding, nutrition, health, wellness, self-improvement, motivation</textarea>
+                </div>
+            </div>
+
+            <!-- Account Privacy -->
+            <div class="edit-section">
+                <div class="section-title">Privacy</div>
+                <div class="edit-field" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;" onclick="togglePrivacy()">
+                    <div>
+                        <div style="font-weight:600;color:var(--text-primary);">Account Privacy</div>
+                        <div style="font-size:0.8rem;color:var(--text-secondary);" id="privacyStatus">🔓 Public Account</div>
+                    </div>
+                    <div class="toggle-switch active" id="privacyToggle" style="flex-shrink:0;position:relative;width:44px;height:24px;background:var(--accent);border-radius:50px;cursor:pointer;transition:all var(--transition-fast);border:2px solid var(--accent);">
+                        <div class="toggle-knob" style="position:absolute;top:2px;left:22px;width:16px;height:16px;border-radius:50%;background:white;transition:all var(--transition-fast);box-shadow:0 2px 4px rgba(0,0,0,0.1);"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+        
+    </main>
+
+    <!-- ============================================
+    BOTTOM NAV
+    ============================================ -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="dashboard.html" data-page="feed" aria-label="Home"><i class="fas fa-house"></i></a>
+        <a href="mingle.html" data-page="mingle" aria-label="Mingle"><i class="fas fa-heart"></i></a>
+        <a href="create.html" data-page="create" class="nav-create" aria-label="Create"><i class="fas fa-plus"></i></a>
+        <a href="notifications.html" data-page="tingles" aria-label="Tingles"><i class="fas fa-bell"></i></a>
+        <a href="profile.html" data-page="profile" aria-label="Profile">
+            <img class="nav-profile" src="https://ui-avatars.com/api/?name=John+Doe&background=F6B16E&color=fff&size=28" alt="Profile">
+        </a>
+    </nav>
+
+    <!-- ============================================
+    JAVASCRIPT
+    ============================================ -->
+    <script>
+        'use strict';
+
+        // ============================================
+        // INLINE LOGO FALLBACK
+        // ============================================
+        window.GYMINGLE_LOGO_DATA_URI = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+            '<circle cx="32" cy="32" r="32" fill="%23F6B16E"/>' +
+            '<text x="32" y="41" font-family="Arial, sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="%23262626">G</text>' +
+            '</svg>'
+        );
+
+        // ============================================
+        // STORAGE HELPER (Consistent with other pages)
+        // ============================================
+        const memoryStore = {};
+        let storageBackend = 'memory';
+        try {
+            const testKey = '__gymingle_test__';
+            window.localStorage.setItem(testKey, '1');
+            window.localStorage.removeItem(testKey);
+            storageBackend = 'local';
+        } catch (e) {
+            storageBackend = 'memory';
+        }
+
+        const AppStorage = {
+            get(key, fallback = null) {
+                if (storageBackend === 'local') {
+                    const raw = window.localStorage.getItem(key);
+                    if (raw === null) return fallback;
+                    try { return JSON.parse(raw); } catch (e) { return fallback; }
+                }
+                return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : fallback;
+            },
+            set(key, value) {
+                if (storageBackend === 'local') {
+                    try { window.localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore quota errors */ }
+                    return;
+                }
+                memoryStore[key] = value;
+            },
+            remove(key) {
+                if (storageBackend === 'local') {
+                    window.localStorage.removeItem(key);
+                    return;
+                }
+                delete memoryStore[key];
+            }
+        };
+
+        // ============================================
+        // ESCAPE HTML
+        // ============================================
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // ============================================
+        // THEME MANAGEMENT (GLOBAL & PERSISTENT)
+        // ============================================
+        let currentTheme = 'light';
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            currentTheme = theme;
+            
+            // Save to localStorage with consistent key
+            try {
+                localStorage.setItem('gymingle_theme', theme);
+            } catch (e) {}
+
+            // Update meta theme-color
+            const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+            if (metaThemeColor) {
+                metaThemeColor.content = theme === 'dark' ? '#0a0a0a' : '#ffffff';
+            }
+
+            // Update UI elements
+            const icon = document.getElementById('themeIcon');
+            const label = document.getElementById('themeLabel');
+
+            if (theme === 'dark') {
+                if (icon) icon.className = 'fas fa-sun';
+                if (label) label.textContent = 'Switch Appearance (Light)';
+            } else {
+                if (icon) icon.className = 'fas fa-moon';
+                if (label) label.textContent = 'Switch Appearance (Dark)';
+            }
+        }
+
+        function toggleTheme() {
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            applyTheme(newTheme);
+            showToast('🌓 Theme switched to ' + (newTheme === 'dark' ? 'Dark' : 'Light') + ' Mode');
+        }
+
+        // Initialize theme on load
+        function initTheme() {
+            const savedTheme = AppStorage.get('gymingle_theme', 'light');
+            // Check if theme was already set in the preload script
+            const htmlAttr = document.documentElement.getAttribute('data-theme');
+            if (htmlAttr && (htmlAttr === 'light' || htmlAttr === 'dark')) {
+                currentTheme = htmlAttr;
+                applyTheme(currentTheme);
+            } else {
+                applyTheme(savedTheme);
+            }
+            
+            // Listen for system preference changes
+            if (window.matchMedia) {
+                const darkModeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+                try {
+                    darkModeMedia.addEventListener('change', function(e) {
+                        // Only auto-switch if user hasn't manually set a theme
+                        const hasUserPreference = localStorage.getItem('gymingle_theme') !== null;
+                        if (!hasUserPreference) {
+                            applyTheme(e.matches ? 'dark' : 'light');
+                        }
+                    });
+                } catch (error) {
+                    // Fallback for older browsers
+                    darkModeMedia.addListener(function(e) {
+                        const hasUserPreference = localStorage.getItem('gymingle_theme') !== null;
+                        if (!hasUserPreference) {
+                            applyTheme(e.matches ? 'dark' : 'light');
+                        }
+                    });
+                }
+            }
+        }
+
+        // ============================================
+        // STATE
+        // ============================================
+        let isPrivate = false;
+
+        // ============================================
+        // BIO CHARACTER COUNT
+        // ============================================
+        function updateBioCount() {
+            const bio = document.getElementById('editBio');
+            const count = document.getElementById('bioCount');
+            const length = bio.value.length;
+            count.textContent = length;
+            if (length > 200) {
+                bio.style.borderColor = 'var(--danger)';
+                count.style.color = 'var(--danger)';
+            } else {
+                bio.style.borderColor = '';
+                count.style.color = '';
+            }
+        }
+
+        // ============================================
+        // TEACH & GROW TAGS
+        // ============================================
+        function addTeachTag() {
+            const input = document.getElementById('editTeachInput');
+            const value = input.value.trim();
+            if (!value) return;
+            const container = document.getElementById('teachTags');
+            const tag = document.createElement('span');
+            tag.className = 'tg-tag';
+            tag.innerHTML = `${escapeHtml(value)} <button class="tg-remove" onclick="removeTeachTag(this)">×</button>`;
+            container.appendChild(tag);
+            input.value = '';
+        }
+
+        function removeTeachTag(btn) {
+            const tag = btn.parentElement;
+            tag.remove();
+        }
+
+        function addLearnTag() {
+            const input = document.getElementById('editLearnInput');
+            const value = input.value.trim();
+            if (!value) return;
+            const container = document.getElementById('learnTags');
+            const tag = document.createElement('span');
+            tag.className = 'tg-tag';
+            tag.innerHTML = `${escapeHtml(value)} <button class="tg-remove" onclick="removeLearnTag(this)">×</button>`;
+            container.appendChild(tag);
+            input.value = '';
+        }
+
+        function removeLearnTag(btn) {
+            const tag = btn.parentElement;
+            tag.remove();
+        }
+
+        // ============================================
+        // LINKS
+        // ============================================
+        function openLinkModal() {
+            document.getElementById('linkTitleInput').value = '';
+            document.getElementById('linkUrlInput').value = '';
+            document.getElementById('linkModalOverlay').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLinkModal() {
+            document.getElementById('linkModalOverlay').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        document.getElementById('linkModalOverlay')?.addEventListener('click', function(e) {
+            if (e.target === this) closeLinkModal();
+        });
+
+        function addLink() {
+            const title = document.getElementById('linkTitleInput').value.trim();
+            const url = document.getElementById('linkUrlInput').value.trim();
+            if (!title || !url) {
+                showToast('⚠️ Please enter both title and URL', 'error');
+                return;
+            }
+            const container = document.getElementById('linksContainer');
+            const div = document.createElement('div');
+            div.className = 'link-item';
+            div.innerHTML = `
+                <div class="link-info">
+                    <span class="link-title">${escapeHtml(title)}</span>
+                    <span class="link-url">${escapeHtml(url)}</span>
+                </div>
+                <button class="link-remove" onclick="removeLink(this)"><i class="fas fa-times"></i></button>
+            `;
+            container.appendChild(div);
+            closeLinkModal();
+            showToast('✅ Link added successfully');
+        }
+
+        function removeLink(btn) {
+            const item = btn.parentElement;
+            if (confirm('Remove this link?')) {
+                item.remove();
+                showToast('🗑️ Link removed');
+            }
+        }
+
+        // ============================================
+        // PRIVACY TOGGLE
+        // ============================================
+        function togglePrivacy() {
+            isPrivate = !isPrivate;
+            const toggle = document.getElementById('privacyToggle');
+            const status = document.getElementById('privacyStatus');
+            toggle.classList.toggle('active');
+            if (isPrivate) {
+                status.textContent = '🔒 Private Account';
+                toggle.style.background = 'var(--bg-input)';
+                toggle.style.borderColor = 'var(--border-color)';
+                toggle.querySelector('.toggle-knob').style.left = '2px';
+            } else {
+                status.textContent = '🔓 Public Account';
+                toggle.style.background = 'var(--accent)';
+                toggle.style.borderColor = 'var(--accent)';
+                toggle.querySelector('.toggle-knob').style.left = '22px';
+            }
+        }
+        // ============================================
+        // TOAST
+        // ============================================
+        function showToast(message, type = 'success') {
+            const existing = document.querySelector('.toast-notification');
+            if (existing) existing.remove();
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.innerHTML = `<div style="display:flex;align-items:center;gap:12px;justify-content:center;"><span style="font-size:1.2rem;">${type === 'success' ? '✅' : '⚠️'}</span><span>${escapeHtml(message)}</span></div>`;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+        }
+
+        // ============================================
+        // MORE MENU
+        // ============================================
+        const moreBtn = document.getElementById('moreBtn');
+        const moreOverlay = document.getElementById('moreOverlay');
+        moreBtn?.addEventListener('click', function(e) { 
+            e.stopPropagation(); 
+            moreOverlay.classList.toggle('active'); 
+        });
+        moreOverlay?.addEventListener('click', function(e) { 
+            if (e.target === this) this.classList.remove('active'); 
+        });
+        document.addEventListener('keydown', function(e) { 
+            if (e.key === 'Escape') { 
+                moreOverlay?.classList.remove('active'); 
+                closeLinkModal(); 
+            } 
+        });
+
+        // ============================================
+        // LOGOUT
+        // ============================================
+        function handleLogout() {
+            if (confirm('Are you sure you want to log out?')) {
+                AppStorage.remove('session');
+                showToast('👋 Logged out successfully');
+                setTimeout(() => { window.location.href = 'login.html'; }, 500);
+            }
+        }
+
+        // ============================================
+        // NAVIGATION - ALL PAGES CONNECTED
+        // ============================================
+        function goToProfile() {
+            window.location.href = 'profile.html';
+        }
+
+        document.querySelectorAll('.sidebar-nav a, .bottom-nav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                const page = this.dataset.page;
+                
+                // Map pages to URLs
+                const pageMap = {
+                    'feed': 'dashboard.html',
+                    'search': 'search.html',
+                    'mingle': 'mingle.html',
+                    'messages': 'messages.html',
+                    'tingles': 'notifications.html',
+                    'create': 'create.html',
+                    'profile': 'profile.html'
+                };
+                
+                if (pageMap[page]) {
+                    window.location.href = pageMap[page];
+                } else {
+                    showToast(`Navigating to ${page}...`);
+                }
+            });
+        });
+
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+
+        function closeMobileSidebar() {
+            document.getElementById('sidebar')?.classList.remove('mobile-open');
+            sidebarBackdrop?.classList.remove('active');
+        }
+
+        mobileMenuBtn?.addEventListener('click', function (e) {
+            e.stopPropagation();
+            document.getElementById('sidebar')?.classList.toggle('mobile-open');
+            sidebarBackdrop?.classList.toggle('active');
+        });
+
+        sidebarBackdrop?.addEventListener('click', closeMobileSidebar);
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
+                closeMobileSidebar();
+            }
+        });
+
+        // ============================================
+        // THEME TOGGLE BUTTON
+        // ============================================
+        document.getElementById('themeToggleBtn')?.addEventListener('click', toggleTheme);
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize theme first
+            initTheme();
+            
+            // Then initialize other components
+            updateBioCount();
+            
+            console.log('✏️ Edit Profile screen loaded!');
+            console.log('🌓 Theme:', currentTheme);
+            console.log('💾 Storage backend:', storageBackend);
+        });
+
+        // ============================================
+        // EXPOSE FUNCTIONS
+        // ============================================
+        window.showToast = showToast;
+        window.handleLogout = handleLogout;
+        window.toggleTheme = toggleTheme;
+        window.goToProfile = goToProfile;
+        window.updateBioCount = updateBioCount;
+        window.addTeachTag = addTeachTag;
+        window.removeTeachTag = removeTeachTag;
+        window.addLearnTag = addLearnTag;
+        window.removeLearnTag = removeLearnTag;
+        window.openLinkModal = openLinkModal;
+        window.closeLinkModal = closeLinkModal;
+        window.addLink = addLink;
+        window.removeLink = removeLink;
+        window.togglePrivacy = togglePrivacy;
+    </script>
+
+      <script src="js/config.js"></script>
+  <script src="js/auth-guard.js"></script>
+    <script src="js/unread-badge.js"></script>
+  <script src="js/profile-sync.js"></script>
+
+</body>
+</html>

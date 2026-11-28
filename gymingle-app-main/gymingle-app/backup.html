@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat Backup | Gymingle</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Color+Emoji&display=swap" rel="stylesheet" />
+  <style>
+    body { margin: 0; background: #0b141a; color: #e9edef; font-family: 'Inter', 'Noto Color Emoji', sans-serif; }
+    .wrap { max-width: 580px; margin: 0 auto; padding: 22px 18px 40px; }
+    a.back { color: #8696a0; text-decoration: none; font-size: 0.9rem; }
+    h1 { font-size: 1.35rem; margin: 14px 0 6px; }
+    .muted { color: #8696a0; font-size: 0.88rem; line-height: 1.5; }
+    .card { background: #111b21; border: 1px solid #222d34; border-radius: 12px; padding: 18px; margin-top: 16px; }
+    .step { font-weight: 600; margin-bottom: 8px; }
+    .opt { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid #2a3942; border-radius: 10px; margin-top: 10px; cursor: pointer; }
+    .opt input { margin-top: 3px; accent-color: #00a884; }
+    .btn { background: #00a884; color: #fff; border: none; border-radius: 10px; padding: 12px 18px; font-size: 0.95rem; cursor: pointer; font-family: inherit; }
+    .btn.ghost { background: transparent; border: 1px solid #2a3942; color: #e9edef; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    #log { font-size: 0.88rem; color: #8696a0; margin-top: 14px; white-space: pre-line; min-height: 1em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <a class="back" href="messages.html"><i class="fas fa-arrow-left"></i> Back to messages</a>
+    <h1>Chat backup to Google Drive</h1>
+    <p class="muted">Your chats are saved as a file in the <b>Gymingle Backups</b> folder of your Google Drive. This app can only see the files it creates.</p>
+
+    <div class="card">
+      <div class="step">1. Connect Google Drive</div>
+      <button class="btn ghost" id="connectBtn">Connect Google Drive</button>
+      <div class="muted" id="connState" style="margin-top:8px;">Not connected</div>
+    </div>
+
+    <div class="card">
+      <div class="step">2. What to include</div>
+      <label class="opt">
+        <input type="radio" name="scope" value="text" checked />
+        <span><b>Text only</b><br /><span class="muted">All messages, group details and members. Small and fast.</span></span>
+      </label>
+      <label class="opt">
+        <input type="radio" name="scope" value="media" />
+        <span><b>Text + photos, videos and files</b><br /><span class="muted">Also saves every photo, video, voice message and file. The backup can be large and take a long time.</span></span>
+      </label>
+      <button class="btn" id="startBtn" disabled style="margin-top:14px;">Start backup</button>
+      <div id="log"></div>
+    </div>
+  </div>
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="js/config.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script src="js/backup-sync.js"></script>
+</body>
+</html>

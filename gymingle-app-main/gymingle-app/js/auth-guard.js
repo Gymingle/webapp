@@ -1,0 +1,78 @@
+/* =============================================
+   GYMINGLE — auth-guard.js
+   1) Pages ko login ke bagair band karta hai
+   2) "Log Out" ko asli Supabase signOut se jorta hai
+   Needs: js/config.js loaded BEFORE this file,
+   and this file must be the LAST script in the page.
+   ============================================= */
+(function () {
+  'use strict';
+
+  var LOGIN_PAGE = 'login.html';
+
+  // Session verify hone tak page chhupa rahe (flash na ho)
+  document.documentElement.style.visibility = 'hidden';
+
+  async function getSb() {
+    if (!window.GymingleConfig) {
+      throw new Error('config.js is not loaded. Add <script src="js/config.js"> before auth-guard.js');
+    }
+    var existing = GymingleConfig.getClient();
+    if (existing) return existing;
+    await GymingleConfig.loadSupabase();
+    return GymingleConfig.initSupabase();
+  }
+
+  // "Online / Active" status ke liye: last_active_at (max 2 minute mein ek dafa)
+  async function touchPresence(sb, userId) {
+    try {
+      var k = 'gymingle_presence_ts', now = Date.now();
+      if (now - Number(localStorage.getItem(k) || 0) < 120000) return;
+      localStorage.setItem(k, String(now));
+      await sb.from('profiles').update({ last_active_at: new Date(now).toISOString() }).eq('id', userId);
+    } catch (e) { /* ignore */ }
+  }
+
+  async function requireSession() {
+    try {
+      var sb = await getSb();
+      var res = await sb.auth.getSession();
+      if (!res.data.session) {
+        window.location.replace(LOGIN_PAGE);
+        return;
+      }
+
+      // Baqi scripts ke liye: current logged-in user
+      window.currentUser = res.data.session.user;
+      touchPresence(sb, res.data.session.user.id);
+      document.documentElement.style.visibility = '';
+
+      // Kisi aur tab mein logout ho jaye to yahan bhi bahar
+      sb.auth.onAuthStateChange(function (event) {
+        if (event === 'SIGNED_OUT') window.location.replace(LOGIN_PAGE);
+      });
+    } catch (err) {
+      console.error('Auth guard error:', err);
+      window.location.replace(LOGIN_PAGE);
+    }
+  }
+
+  async function logout() {
+    if (!confirm('Are you sure you want to log out?')) return;
+    try {
+      var sb = await getSb();
+      await sb.auth.signOut();
+    } catch (err) {
+      console.warn('signOut error:', err);
+    }
+    window.location.href = LOGIN_PAGE;
+  }
+
+  // Page ka purana (nakli) handleLogout replace karo
+  window.handleLogout = logout;
+  document.addEventListener('DOMContentLoaded', function () {
+    window.handleLogout = logout;
+  });
+
+  requireSession();
+})();
