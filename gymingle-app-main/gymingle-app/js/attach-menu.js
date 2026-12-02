@@ -18,6 +18,7 @@
   style.textContent = [
     '#attachPopup{display:none;position:absolute;bottom:64px;left:14px;width:235px;background:var(--bg-card);',
     'border:1px solid var(--border-color);border-radius:14px;box-shadow:var(--shadow-lg);padding:8px 0;z-index:25;',
+    'max-height:min(430px,calc(100vh - 150px));overflow-y:auto;',
     'animation:slideUp 0.2s ease;}',
     '#attachPopup.active{display:block;}',
     '.ap-item{display:flex;align-items:center;gap:14px;width:100%;padding:9px 16px;background:none;border:none;',
