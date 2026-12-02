@@ -881,6 +881,7 @@
     if (type === 'gallery') { document.getElementById('galleryInput').click(); return; }
     if (type === 'file') { document.getElementById('documentInput').click(); return; }
     if (type === 'contact') { window.shareContactPicker(); return; }
+    if (type === 'location') { window.shareLocation(); return; }
     var labels = { camera: 'Camera', location: 'Location sharing' };
     toast((labels[type] || 'This option') + ' coming soon.');
   };
@@ -1320,7 +1321,33 @@
   /* ---------- features not implemented yet: show an honest toast ---------- */
   function soon(label) { return function () { toast(label + ' coming soon.'); }; }
   window.openCameraCapture = soon('Camera');
-  window.shareLocation = soon('Location sharing');
+  /* ---------- location sharing: sends a Google Maps link as a text message ---------- */
+  window.shareLocation = function () {
+    var chatId = currentChatId;
+    if (!chatId) { toast('Open a chat first'); return; }
+    if (!navigator.geolocation) { toast('Location is not supported on this device.', 'error'); return; }
+    toast('Getting your location...');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var lat = pos.coords.latitude.toFixed(6), lng = pos.coords.longitude.toFixed(6);
+      sendLocationText(chatId, 'https://www.google.com/maps?q=' + lat + ',' + lng);
+    }, function (err) {
+      toast(err && err.code === 1
+        ? 'Allow location access in your browser to share your location.'
+        : 'Could not get your location.', 'error');
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+  };
+
+  async function sendLocationText(chatId, url) {
+    var saved = await DB.sendMessage(chatId, {
+      id: uid('m'), sender: 'me', type: 'text', text: '📍 My location: ' + url,
+      time: nowTime(), status: 'sending', replyTo: replyingTo ? replyingTo.id : null
+    });
+    if (!saved) { toast('Could not send the location.', 'error'); return; }
+    cancelReply();
+    var chat = chats.find(function (c) { return c.id === chatId; });
+    if (currentChatId === chatId && chat) { renderMessages(chat); scrollToBottom(); }
+    renderChats();
+  }
   /* ---------- full emoji picker (chat emoji button + sticker sheet) ---------- */
   var EMOJI_CATS = [
     { name: 'Smileys', icon: '😀', list: ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','😎','🤓','🧐','😕','😟','🙁','😮','😲','😳','🥺','😨','😰','😥','😢','😭','😱','😖','😞','😓','😩','😫','🥱','😤','😡','😠','🤬','😈','👿','💀','💩','🤡','👻','👽','🤖','😺','😸','😹','😻','😼','😽','🙀','😿','😾','🙈','🙉','🙊'] },

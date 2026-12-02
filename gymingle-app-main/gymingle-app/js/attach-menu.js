@@ -42,6 +42,7 @@
     { label: 'Camera', icon: 'fa-camera', color: '#E11D48', act: function () { openCam(); } },
     { label: 'Audio', icon: 'fa-headphones', color: '#F97316', act: function () { window.pickAudio(); } },
     { label: 'Contact', icon: 'fa-address-book', color: '#0EA5E9', act: function () { window.shareContactPicker(); } },
+    { label: 'Location', icon: 'fa-location-dot', color: '#10B981', act: function () { window.shareLocation(); } },
     { label: 'Poll', icon: 'fa-square-poll-vertical', color: '#EAB308', act: function () { window.openPollForm(); } },
     { label: 'Event', icon: 'fa-calendar-days', color: '#EC4899', act: function () { window.openEventForm(); } },
     { label: 'New sticker', icon: 'fa-face-grin-stars', color: '#10B981', act: function () { window.openStickerPicker(); } }
