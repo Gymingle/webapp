@@ -1296,6 +1296,17 @@ transition: background-color 0.2s ease, color 0.2s ease;
 .mobile-menu-btn:hover {
 background: var(--accent-light);
 }
+/* Mobile: keep message box visible above bottom menu */
+@media (max-width: 768px) {
+  .messenger-layout {
+    height: calc(100vh - 150px) !important;
+    height: calc(100dvh - 150px) !important;
+    min-height: 0;
+  }
+  .chat-view-panel.active { min-height: 0; }
+  .chat-messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .chat-input-area { flex-shrink: 0; padding-bottom: 10px; }
+}
 </style>
 </head>
 <body>
