@@ -95,6 +95,15 @@
     .photo.has .ph { display: none; }
     .photo .ph i { font-size: 2rem; color: var(--accent); display: block; text-align: center; margin-bottom: 8px; }
 
+    .crop { display: none; }
+    .crop.on { display: block; }
+    .crop-frame {
+      position: relative; width: 300px; height: 300px; max-width: 100%; margin: 0 auto;
+      border-radius: 50%; overflow: hidden; background: var(--card); touch-action: none; cursor: move;
+      border: 1px solid var(--line);
+    }
+    .crop-frame img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; pointer-events: none; }
+    #zoom { width: 100%; height: auto; padding: 0; margin: 18px 0 6px; border: 0; background: none; accent-color: var(--accent); }
     .msg { font-size: 0.88rem; color: var(--err); margin-top: 14px; min-height: 1.2em; }
     .foot { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 24px; }
     .foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
@@ -212,7 +221,17 @@
       </label>
       <p class="hint" style="margin-top:10px;">JPG, PNG or WebP, up to 5 MB.</p>
 
-      <div class="actions">
+      <div class="crop" id="cropPanel">
+        <div class="crop-frame" id="cropFrame"><img id="cropImg" alt=""></div>
+        <input type="range" id="zoom" min="1" max="3" step="0.01" value="1" aria-label="Zoom">
+        <p class="hint">Drag the photo to position it. Slide to zoom.</p>
+        <div class="actions">
+          <button class="btn btn-ghost" type="button" id="cropCancel">Cancel</button>
+          <button class="btn btn-primary" type="button" id="cropUse">Use photo</button>
+        </div>
+      </div>
+
+      <div class="actions" id="photoActions">
         <button class="btn btn-ghost" type="button" data-back="sAbout">Back</button>
         <button class="btn btn-primary" id="photoNext" type="button">Continue</button>
       </div>
@@ -269,7 +288,7 @@
     ];
     var MAX_PHOTO = 5 * 1024 * 1024;
 
-    var sb = null, user = null, needsPassword = false, photoFile = null, about = null, emailSent = '';
+    var sb = null, user = null, needsPassword = false, about = null, emailSent = '';
 
     /* ---------- helpers ---------- */
     async function getSb() {
@@ -442,21 +461,110 @@
       show('sPhoto');
     });
 
-    /* ---------- step 3: photo ---------- */
+    /* ---------- step 3: photo (choose, then crop to a square) ---------- */
+    var CROP = 300;
+    var photoBlob = null;               // final square JPEG (512 x 512) that gets uploaded
+    var cropUrl = null;
+    var crop = { x: 0, y: 0, scale: 1, base: 1, nw: 0, nh: 0, drag: null };
+
+    function clampCrop() {
+      var W = crop.nw * crop.scale, H = crop.nh * crop.scale;
+      crop.x = Math.min(0, Math.max(CROP - W, crop.x));
+      crop.y = Math.min(0, Math.max(CROP - H, crop.y));
+    }
+    function paintCrop() {
+      var im = $('cropImg');
+      im.style.width = (crop.nw * crop.scale) + 'px';
+      im.style.height = (crop.nh * crop.scale) + 'px';
+      im.style.left = crop.x + 'px';
+      im.style.top = crop.y + 'px';
+    }
+    function openCrop(file) {
+      if (cropUrl) URL.revokeObjectURL(cropUrl);
+      cropUrl = URL.createObjectURL(file);
+      var im = $('cropImg');
+      im.onload = function () {
+        crop.nw = im.naturalWidth;
+        crop.nh = im.naturalHeight;
+        crop.base = CROP / Math.min(crop.nw, crop.nh);
+        crop.scale = crop.base;
+        crop.x = (CROP - crop.nw * crop.scale) / 2;
+        crop.y = (CROP - crop.nh * crop.scale) / 2;
+        $('zoom').value = '1';
+        clampCrop();
+        paintCrop();
+      };
+      im.src = cropUrl;
+      $('photoBox').style.display = 'none';
+      $('photoActions').style.display = 'none';
+      $('cropPanel').classList.add('on');
+    }
+    function closeCrop() {
+      $('cropPanel').classList.remove('on');
+      $('photoBox').style.display = '';
+      $('photoActions').style.display = '';
+    }
+
     $('photo').addEventListener('change', function () {
       var f = this.files && this.files[0];
       $('photoMsg').textContent = '';
       if (!f) return;
       if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { $('photoMsg').textContent = 'Please choose a JPG, PNG or WebP image.'; this.value = ''; return; }
       if (f.size > MAX_PHOTO) { $('photoMsg').textContent = 'Photo must be 5 MB or smaller.'; this.value = ''; return; }
-      photoFile = f;
-      var box = $('photoBox');
-      $('photoPrev').src = URL.createObjectURL(f);
-      box.classList.add('has');
+      openCrop(f);
+    });
+
+    $('zoom').addEventListener('input', function () {
+      var cx = CROP / 2, cy = CROP / 2;
+      var old = crop.scale;
+      crop.scale = crop.base * parseFloat(this.value);
+      var ix = (cx - crop.x) / old, iy = (cy - crop.y) / old;
+      crop.x = cx - ix * crop.scale;
+      crop.y = cy - iy * crop.scale;
+      clampCrop();
+      paintCrop();
+    });
+
+    var frame = $('cropFrame');
+    frame.addEventListener('pointerdown', function (e) {
+      crop.drag = { px: e.clientX, py: e.clientY, x: crop.x, y: crop.y };
+      frame.setPointerCapture(e.pointerId);
+    });
+    frame.addEventListener('pointermove', function (e) {
+      if (!crop.drag) return;
+      crop.x = crop.drag.x + (e.clientX - crop.drag.px);
+      crop.y = crop.drag.y + (e.clientY - crop.drag.py);
+      clampCrop();
+      paintCrop();
+    });
+    frame.addEventListener('pointerup', function () { crop.drag = null; });
+    frame.addEventListener('pointercancel', function () { crop.drag = null; });
+
+    $('cropCancel').addEventListener('click', function () {
+      $('photo').value = '';
+      closeCrop();
+    });
+
+    $('cropUse').addEventListener('click', function () {
+      var c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      var ctx = c.getContext('2d');
+      var sx = (-crop.x) / crop.scale, sy = (-crop.y) / crop.scale;
+      var sw = CROP / crop.scale, sh = CROP / crop.scale;
+      ctx.drawImage($('cropImg'), sx, sy, sw, sh, 0, 0, 512, 512);
+      c.toBlob(function (blob) {
+        if (!blob) { $('photoMsg').textContent = 'Could not crop this photo. Please try another one.'; return; }
+        photoBlob = blob;
+        $('photoPrev').src = URL.createObjectURL(blob);
+        $('photoBox').classList.add('has');
+        $('photoMsg').textContent = '';
+        closeCrop();
+      }, 'image/jpeg', 0.9);
     });
 
     $('photoNext').addEventListener('click', function () {
-      if (!photoFile) { $('photoMsg').textContent = 'Please add a profile photo to continue.'; return; }
+      if (!photoBlob) { $('photoMsg').textContent = 'Please add and crop a profile photo to continue.'; return; }
       if (needsPassword) { show('sPw'); return; }
       finish($('photoNext'));
     });
@@ -488,9 +596,8 @@
           if (pr.error) { msg.textContent = friendly(pr.error); return; }
         }
 
-        var ext = (photoFile.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-        var path = u.id + '/avatar-' + Date.now() + '.' + ext;
-        var up = await sbc.storage.from('avatars').upload(path, photoFile, { contentType: photoFile.type, cacheControl: '3600' });
+        var path = u.id + '/avatar-' + Date.now() + '.jpg';
+        var up = await sbc.storage.from('avatars').upload(path, photoBlob, { contentType: 'image/jpeg', cacheControl: '3600' });
         if (up.error) { msg.textContent = 'Could not upload your photo. Please try again.'; return; }
         var avatar = sbc.storage.from('avatars').getPublicUrl(path).data.publicUrl;
 
