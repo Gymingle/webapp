@@ -36,6 +36,9 @@
   /* ---------- helpers ---------- */
   function norm(s) { return String(s || '').trim().toLowerCase().replace(/[\s-]+/g, '_'); }
   function toList(v) {
+    if (typeof v === 'string' && v.trim().charAt(0) === '[') {
+      try { v = JSON.parse(v); } catch (e) { /* not JSON, keep as text */ }
+    }
     var arr = Array.isArray(v) ? v : String(v || '').split(/[,;#\n]+/);
     return arr.map(function (x) { return String(x || '').trim(); }).filter(Boolean);
   }

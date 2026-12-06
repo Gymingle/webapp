@@ -1765,7 +1765,16 @@
                 transition-duration: 0.01ms !important;
             }
         }
-    </style>
+            /* Mobile: keep the photo flexible so Like / Skip / Message stay on screen */
+        @media (max-width: 768px) {
+            .mingle-card { max-height: calc(100dvh - 150px); }
+            .mingle-card .card-gallery { flex: 1 1 0; min-height: 0; height: auto; aspect-ratio: auto; }
+            .mingle-card .card-gallery img { height: 100%; object-fit: cover; }
+            .mingle-card .card-body,
+            .mingle-card .card-info,
+            .mingle-card .card-actions { flex: 0 0 auto; }
+        }
+</style>
 </head>
 <body>
 
