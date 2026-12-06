@@ -1343,9 +1343,9 @@
                 <div class="profile-avatar-edit" onclick="showToast('📸 Change profile picture');"><i class="fas fa-camera"></i></div>
             </div>
             <div class="profile-stats">
-                <div class="stat-item"><div class="stat-number" id="postCount">12</div><div class="stat-label">Posts</div></div>
-                <div class="stat-item"><div class="stat-number" id="followerCount">156</div><div class="stat-label">Followers</div></div>
-                <div class="stat-item"><div class="stat-number" id="followingCount">89</div><div class="stat-label">Following</div></div>
+                <div class="stat-item"><div class="stat-number" id="postCount">–</div><div class="stat-label">Posts</div></div>
+                <div class="stat-item"><div class="stat-number" id="followerCount">–</div><div class="stat-label">Followers</div></div>
+                <div class="stat-item"><div class="stat-number" id="followingCount">–</div><div class="stat-label">Following</div></div>
             </div>
         </div>
 
@@ -1353,7 +1353,6 @@
         <div class="profile-info">
             <div class="profile-name-row">
                 <span class="profile-name" id="profileName">John Doe</span>
-                <span class="profile-verified" title="Verified Profile"><i class="fas fa-check-circle"></i></span>
                 <span class="profile-age" id="profileAge">• 28 years old</span>
             </div>
             <div class="profile-bio" id="profileBio">💪 Fitness enthusiast | Bodybuilder | Helping others achieve their fitness goals 🏋️</div>
@@ -1399,8 +1398,9 @@
 
         <!-- ACTION BUTTONS -->
         <div class="profile-actions">
-            <button class="action-btn primary" onclick="window.location.href='settings.html'"><i class="fas fa-edit"></i> Edit Profile</button>
-            <button class="action-btn secondary" onclick="shareProfile()"><i class="fas fa-share-alt"></i> Share Profile</button>
+            <button class="action-btn primary" id="editBtn" onclick="window.location.href='settings.html'"><i class="fas fa-edit"></i> Edit Profile</button>
+            <button class="action-btn primary" id="followBtn" type="button" style="display:none"><i class="fas fa-user-plus"></i> Follow</button>
+            <button class="action-btn secondary" id="msgBtn" type="button" style="display:none"><i class="fas fa-paper-plane"></i> Message</button>
         </div>
 
         <!-- PROFILE TABS - Only Posts and Teach & Grow (Saved removed) -->

@@ -179,6 +179,9 @@
 
     // Stats + posts (alag se, taake error aaye to baqi page na ruke)
     try {
+      ['postCount', 'followerCount', 'followingCount'].forEach(function (id) {
+        if ($(id)) $(id).textContent = '–';
+      });
       var counts = await Promise.all([
         countRows(sb, 'posts', 'user_id', targetId),
         countRows(sb, 'follows', 'following_id', targetId),
@@ -610,8 +613,19 @@
      FOLLOW BUTTON (doosron ka profile)
      ============================================= */
   async function setupFollowButton(c, targetId, displayName) {
-    var btn = document.querySelector('.profile-actions .action-btn.primary');
+    var btn = $('followBtn');
+    var msg = $('msgBtn');
+    var edit = $('editBtn');
+    if (edit) edit.style.display = 'none';
     if (!btn) return;
+    btn.style.display = '';
+    if (msg) {
+      msg.style.display = '';
+      msg.onclick = function () {
+        window.location.href = 'messages.html?user=' + encodeURIComponent(targetId) +
+          '&name=' + encodeURIComponent(displayName || '');
+      };
+    }
     var following = false;
 
     try {
@@ -625,6 +639,7 @@
         ? '<i class="fas fa-user-check"></i> Following'
         : '<i class="fas fa-user-plus"></i> Follow';
       btn.className = 'action-btn ' + (following ? 'secondary' : 'primary');
+      btn.setAttribute('aria-pressed', following ? 'true' : 'false');
     }
     paint();
 
@@ -673,7 +688,7 @@
 
     if (isSettings) window.saveProfile = saveProfileReal;
     if (isProfile) {
-      window.shareProfile = shareProfileReal;
+      /* Share Profile button was removed from the profile page */
       window.deletePost = deletePostReal;   // profile.html modal ka Delete button isi ko call karta hai
     }
 
