@@ -50,6 +50,15 @@
     return false;
   }
 
+  // Mobile right-side menu (js/side-panel.js) on every app page
+  function loadSidePanel() {
+    if (document.getElementById('gm-side-script')) return;
+    var sc = document.createElement('script');
+    sc.id = 'gm-side-script';
+    sc.src = 'js/side-panel.js';
+    document.body.appendChild(sc);
+  }
+
   async function requireSession() {
     try {
       var sb = await getSb();
@@ -66,6 +75,7 @@
       window.currentUser = res.data.session.user;
       touchPresence(sb, res.data.session.user.id);
       document.documentElement.style.visibility = '';
+      loadSidePanel();
 
       // Kisi aur tab mein logout ho jaye to yahan bhi bahar
       sb.auth.onAuthStateChange(function (event) {

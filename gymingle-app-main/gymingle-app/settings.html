@@ -1040,8 +1040,24 @@
                 </div>
             </div>
 
+            <!-- Tag & Grow (custom text, shown on the profile only if the user turns it on) -->
+            <div class="edit-section" id="tagGrow">
+                <div class="section-title">Tag &amp; Grow</div>
+                <div class="edit-field">
+                    <textarea id="editTagGrow" maxlength="140" placeholder="Write a short line about what you want to share..." oninput="document.getElementById('tagGrowCount').textContent=this.value.length" style="width:100%;min-height:72px;padding:12px 14px;border-radius:12px;border:1px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);font:inherit;resize:vertical;"></textarea>
+                    <div class="char-count"><span id="tagGrowCount">0</span> / 140 characters</div>
+                </div>
+                <label class="edit-field" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+                    <div>
+                        <div style="font-weight:600;color:var(--text-primary);">Show on my profile</div>
+                        <div style="font-size:0.8rem;color:var(--text-secondary);">Off by default. You can change this any time.</div>
+                    </div>
+                    <input type="checkbox" id="tagGrowShow" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
+                </label>
+            </div>
+
             <!-- Account Privacy -->
-            <div class="edit-section">
+            <div class="edit-section" id="privacy">
                 <div class="section-title">Privacy</div>
                 <div class="edit-field" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;" onclick="togglePrivacy()">
                     <div>
@@ -1056,6 +1072,11 @@
 
         </div>
         
+            <!-- Account: log out -->
+            <div class="edit-section" id="account">
+                <div class="section-title">Account</div>
+                <button type="button" onclick="handleLogout()" style="width:100%;height:46px;border-radius:12px;border:1px solid var(--border-color);background:transparent;color:var(--like-red);font:inherit;font-weight:600;cursor:pointer;">Log out</button>
+            </div>
     </main>
 
     <!-- ============================================

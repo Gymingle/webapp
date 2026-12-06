@@ -129,6 +129,11 @@
     if ($('profileUsername')) $('profileUsername').textContent = username;
     if ($('profileName'))     $('profileName').textContent = name;
     if ($('profileBio'))      $('profileBio').textContent = row.bio || 'No bio yet. Tap Edit Profile to add one.';
+    if ($('profileTagGrow')) {
+      var tgShow = !!row.tag_grow_show && !!(row.tag_grow_text && String(row.tag_grow_text).trim());
+      $('profileTagGrow').textContent = tgShow ? row.tag_grow_text : '';
+      $('profileTagGrow').style.display = tgShow ? '' : 'none';
+    }
 
     var src = row.avatar_url || avatarFallback(name);
     if ($('profileAvatar')) {
@@ -509,6 +514,9 @@
     if ($('editFullName'))  $('editFullName').value  = name;
     if ($('editDob'))       $('editDob').value       = row.dob || '';
     if ($('editBio'))       $('editBio').value       = row.bio || '';
+    if ($('editTagGrow'))   $('editTagGrow').value   = row.tag_grow_text || '';
+    if ($('tagGrowCount'))  $('tagGrowCount').textContent = String((row.tag_grow_text || '').length);
+    if ($('tagGrowShow'))   $('tagGrowShow').checked = !!row.tag_grow_show;
     if ($('editHashtags'))  $('editHashtags').value  = (row.hashtags || []).join(', ');
     if ($('editInterests')) $('editInterests').value = Array.isArray(row.interests) ? row.interests.join(', ') : (row.interests || '');
     if ($('editGender') && row.gender) $('editGender').value = row.gender;
@@ -590,6 +598,11 @@
       learn: tagList('#learnTags .tg-tag'),
       links: links
     };
+    if ($('editTagGrow')) {
+      var tgText = $('editTagGrow').value.trim();
+      payload.tag_grow_text = tgText || null;
+      payload.tag_grow_show = !!($('tagGrowShow') && $('tagGrowShow').checked) && !!tgText;
+    }
 
     var saveBtn = document.querySelector('.save-btn');
     if (saveBtn) saveBtn.disabled = true;
