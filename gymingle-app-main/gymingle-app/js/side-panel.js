@@ -90,12 +90,29 @@
   function open() { ov.classList.add('on'); drawer.classList.add('on'); }
   function hide() { ov.classList.remove('on'); drawer.classList.remove('on'); }
 
-  btn.addEventListener('click', open);
   close.addEventListener('click', hide);
   ov.addEventListener('click', hide);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
 
   document.body.appendChild(ov);
   document.body.appendChild(drawer);
-  document.body.appendChild(btn);
+
+  // If the page already has a top-bar menu button (the ☰ on the left), that button opens this
+  // right-side menu instead, so no extra button covers the top-right icons.
+  function isVisible(el) { return !!el && el.offsetParent !== null; }
+  var existing = Array.prototype.filter.call(
+    document.querySelectorAll('.mobile-menu-btn, #mobileMenuBtn'), isVisible
+  );
+  if (existing.length) {
+    existing.forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        open();
+      }, true);
+    });
+  } else {
+    btn.addEventListener('click', open);
+    document.body.appendChild(btn);
+  }
 })();
