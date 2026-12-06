@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create account | Gymingle</title>
+  <link rel="icon" href="images/Gylogo.png">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0f14; --card: #17171f; --line: #2a2a36; --chip: #1d1d27;
+      --text: #f2f2f5; --muted: #8d8da0; --accent: #F6B16E; --accent-d: #e9a25d; --err: #f07878;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      background: var(--bg); color: var(--text);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      display: flex; justify-content: center; min-height: 100vh; padding: 28px 20px;
+    }
+    .wrap { width: 100%; max-width: 440px; }
+    .brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 26px; }
+    .brand img { width: 34px; height: 34px; border-radius: 9px; }
+    .brand span { font-weight: 700; font-size: 1.2rem; letter-spacing: -0.01em; }
+    .brand b { color: var(--accent); font-weight: 700; }
+
+    .progress { height: 3px; background: var(--line); border-radius: 3px; overflow: hidden; }
+    .progress div { height: 100%; width: 0; background: var(--accent); transition: width 0.3s ease; }
+    .stepno { color: var(--muted); font-size: 0.8rem; margin: 10px 0 24px; min-height: 1em; }
+
+    .step { display: none; }
+    .step.on { display: block; }
+    h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 6px; }
+    .sub { color: var(--muted); font-size: 0.95rem; margin-bottom: 24px; line-height: 1.5; }
+    .sub b { color: var(--text); font-weight: 600; }
+
+    label, .label { display: block; font-size: 0.85rem; color: var(--muted); margin: 16px 0 6px; }
+    input, select {
+      width: 100%; height: 46px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--card); color: var(--text);
+      font: inherit; font-size: 0.95rem; outline: none; appearance: none; -webkit-appearance: none;
+    }
+    select { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+      background-position: calc(100% - 18px) 20px, calc(100% - 13px) 20px; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+    input:focus, select:focus { border-color: var(--accent); }
+    input[type="date"] { color-scheme: dark; }
+    .hint { color: var(--muted); font-size: 0.8rem; margin-top: 6px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .phone { display: grid; grid-template-columns: 128px 1fr; gap: 8px; }
+
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      border: 1px solid var(--line); background: var(--chip); color: var(--text);
+      border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 0.88rem; cursor: pointer;
+    }
+    .chip.on { background: var(--accent); border-color: var(--accent); color: #1b1b1b; font-weight: 600; }
+
+    .checks { display: grid; gap: 8px; }
+    .check {
+      display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--card); cursor: pointer;
+    }
+    .check.on { border-color: var(--accent); }
+    .check input { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+    .check div { font-size: 0.95rem; }
+    .check small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+
+    .btn {
+      width: 100%; height: 46px; border: 0; border-radius: 10px; cursor: pointer;
+      font: inherit; font-weight: 600; font-size: 0.95rem;
+      display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 20px;
+    }
+    .btn-primary { background: var(--accent); color: #1b1b1b; }
+    .btn-primary:hover { background: var(--accent-d); }
+    .btn-primary:disabled { opacity: 0.6; cursor: default; }
+    .btn-google { background: #fff; color: #1f1f1f; margin-top: 0; }
+    .btn-google .g { font-weight: 700; color: #4285F4; font-size: 1.05rem; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+    .btn-ghost:hover { color: var(--text); }
+    .actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 22px; }
+    .actions .btn { margin-top: 0; }
+    .actions.single { grid-template-columns: 1fr; }
+    .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 0.8rem; margin: 22px 0; }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+    .photo {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      height: 260px; border: 1px dashed #3a3a48; border-radius: 16px; background: var(--card);
+      cursor: pointer; overflow: hidden; position: relative; color: var(--muted); font-size: 0.95rem;
+    }
+    .photo:hover { border-color: var(--accent); }
+    .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+    .photo.has img { display: block; }
+    .photo.has .ph { display: none; }
+    .photo .ph i { font-size: 2rem; color: var(--accent); display: block; text-align: center; margin-bottom: 8px; }
+
+    .msg { font-size: 0.88rem; color: var(--err); margin-top: 14px; min-height: 1.2em; }
+    .foot { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 24px; }
+    .foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    @media (max-width: 480px) {
+      .grid2 { grid-template-columns: 1fr; }
+      .phone { grid-template-columns: 110px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand"><img src="images/Gylogo.png" alt=""><span>Gym<b>ingle</b></span></div>
+    <div class="progress"><div id="bar"></div></div>
+    <p class="stepno" id="stepno"></p>
+
+    <!-- 1. ACCOUNT -->
+    <section class="step" id="sAccount">
+      <h1>Create your account</h1>
+      <p class="sub">Continue with Google, or use your email.</p>
+
+      <button class="btn btn-google" id="googleBtn" type="button"><span class="g">G</span> Continue with Google</button>
+
+      <div class="divider">or</div>
+
+      <form id="emailForm" novalidate>
+        <label for="eEmail">Email</label>
+        <input id="eEmail" type="email" autocomplete="email">
+
+        <label for="ePw">Password</label>
+        <input id="ePw" type="password" autocomplete="new-password">
+        <p class="hint">Password must be at least 8 characters long.</p>
+
+        <label for="ePw2">Confirm password</label>
+        <input id="ePw2" type="password" autocomplete="new-password">
+
+        <button class="btn btn-primary" id="emailBtn" type="submit">Create account</button>
+        <div class="msg" id="accMsg" role="alert"></div>
+      </form>
+
+      <p class="foot">Already have an account? <a href="login.html">Log in</a></p>
+    </section>
+
+    <!-- 1b. VERIFY EMAIL -->
+    <section class="step" id="sVerify">
+      <h1>Check your email</h1>
+      <p class="sub">We sent a verification link to <b id="vEmail"></b>. Open it to verify your email, then log in to finish your profile.</p>
+      <a class="btn btn-primary" href="login.html" style="text-decoration:none;">Go to log in</a>
+    </section>
+
+    <!-- 2. ABOUT YOU -->
+    <section class="step" id="sAbout">
+      <h1>About you</h1>
+      <p class="sub">This is how other people will see you on Gymingle.</p>
+
+      <form id="aboutForm" novalidate>
+        <label for="fName">Full name</label>
+        <input id="fName" autocomplete="name">
+
+        <div class="grid2">
+          <div>
+            <label for="dob">Date of birth</label>
+            <input id="dob" type="date">
+          </div>
+          <div>
+            <label for="gender">Gender</label>
+            <select id="gender">
+              <option value="">Select</option>
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+              <option>Prefer not to say</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div>
+            <label for="country">Country</label>
+            <select id="country"></select>
+          </div>
+          <div>
+            <label for="city">City</label>
+            <input id="city" autocomplete="address-level2">
+          </div>
+        </div>
+
+        <label for="phone">Contact number</label>
+        <div class="phone">
+          <select id="dial" aria-label="Country code"></select>
+          <input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Phone number">
+        </div>
+
+        <span class="label">Interests</span>
+        <div class="chips" id="interests"></div>
+
+        <span class="label">Sections you want to use</span>
+        <div class="checks" id="sections"></div>
+
+        <div class="actions single">
+          <button class="btn btn-primary" type="submit">Continue</button>
+        </div>
+        <div class="msg" id="aboutMsg" role="alert"></div>
+      </form>
+    </section>
+
+    <!-- 3. PHOTO -->
+    <section class="step" id="sPhoto">
+      <h1>Add a profile photo</h1>
+      <p class="sub">A photo is required to finish your account.</p>
+
+      <label class="photo" id="photoBox">
+        <input id="photo" type="file" accept="image/*" hidden>
+        <img id="photoPrev" alt="">
+        <span class="ph"><i class="fas fa-camera"></i>Choose a photo</span>
+      </label>
+      <p class="hint" style="margin-top:10px;">JPG, PNG or WebP, up to 5 MB.</p>
+
+      <div class="actions">
+        <button class="btn btn-ghost" type="button" data-back="sAbout">Back</button>
+        <button class="btn btn-primary" id="photoNext" type="button">Continue</button>
+      </div>
+      <div class="msg" id="photoMsg" role="alert"></div>
+    </section>
+
+    <!-- 4. PASSWORD (Google sign-ups only) -->
+    <section class="step" id="sPw">
+      <h1>Create a password</h1>
+      <p class="sub">You will use this password to log in with your email.</p>
+
+      <form id="pwForm" novalidate>
+        <label for="pw1">Password</label>
+        <input id="pw1" type="password" autocomplete="new-password">
+        <p class="hint">Password must be at least 8 characters long.</p>
+
+        <label for="pw2">Confirm password</label>
+        <input id="pw2" type="password" autocomplete="new-password">
+
+        <div class="actions">
+          <button class="btn btn-ghost" type="button" data-back="sPhoto">Back</button>
+          <button class="btn btn-primary" id="finishBtn" type="submit">Finish</button>
+        </div>
+        <div class="msg" id="pwMsg" role="alert"></div>
+      </form>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+
+    var COUNTRIES = [
+      ['Pakistan','+92'],['India','+91'],['Bangladesh','+880'],['Sri Lanka','+94'],['Nepal','+977'],['Afghanistan','+93'],['Bhutan','+975'],['Maldives','+960'],
+      ['United Arab Emirates','+971'],['Saudi Arabia','+966'],['Qatar','+974'],['Kuwait','+965'],['Oman','+968'],['Bahrain','+973'],
+      ['Jordan','+962'],['Lebanon','+961'],['Iraq','+964'],['Iran','+98'],['Israel','+972'],['Turkey','+90'],
+      ['Egypt','+20'],['Morocco','+212'],['Nigeria','+234'],['Ghana','+233'],['Ethiopia','+251'],['Kenya','+254'],['Tanzania','+255'],['Uganda','+256'],['South Africa','+27'],['Zimbabwe','+263'],
+      ['United States','+1'],['Canada','+1'],['Mexico','+52'],['Brazil','+55'],['Argentina','+54'],['Chile','+56'],['Colombia','+57'],['Peru','+51'],
+      ['United Kingdom','+44'],['Ireland','+353'],['France','+33'],['Germany','+49'],['Netherlands','+31'],['Belgium','+32'],['Switzerland','+41'],['Austria','+43'],
+      ['Spain','+34'],['Portugal','+351'],['Italy','+39'],['Greece','+30'],['Sweden','+46'],['Norway','+47'],['Denmark','+45'],['Finland','+358'],
+      ['Poland','+48'],['Czechia','+420'],['Hungary','+36'],['Romania','+40'],['Bulgaria','+359'],['Croatia','+385'],['Serbia','+381'],['Ukraine','+380'],['Russia','+7'],
+      ['Georgia','+995'],['Armenia','+374'],['Azerbaijan','+994'],['Kazakhstan','+7'],['Uzbekistan','+998'],['Mongolia','+976'],
+      ['China','+86'],['Hong Kong','+852'],['Taiwan','+886'],['Japan','+81'],['South Korea','+82'],['Vietnam','+84'],['Thailand','+66'],['Cambodia','+855'],
+      ['Myanmar','+95'],['Malaysia','+60'],['Singapore','+65'],['Indonesia','+62'],['Philippines','+63'],
+      ['Australia','+61'],['New Zealand','+64'],['Fiji','+679']
+    ];
+    var INTERESTS = ['Gym','Yoga','Running','Football','Cricket','Cycling','Swimming','Boxing','Dance','Hiking','CrossFit','Pilates','Basketball','Tennis','Martial arts','Calisthenics'];
+    var SECTIONS = [
+      { key: 'mingle', name: 'Mingle', note: 'Find training partners near you' },
+      { key: 'messages', name: 'Messages', note: 'Chat one-to-one and in groups' },
+      { key: 'community', name: 'Community', note: 'Join fitness communities' }
+    ];
+    var MAX_PHOTO = 5 * 1024 * 1024;
+
+    var sb = null, user = null, needsPassword = false, photoFile = null, about = null, emailSent = '';
+
+    /* ---------- helpers ---------- */
+    async function getSb() {
+      var existing = GymingleConfig.getClient();
+      if (existing) return existing;
+      await GymingleConfig.loadSupabase();
+      return GymingleConfig.initSupabase();
+    }
+
+    function friendly(err) {
+      var m = (err && err.message) || '';
+      if (/already registered|already been registered|user already exists/i.test(m)) return 'This email is already registered. Please log in instead.';
+      if (/at least 8|password should be/i.test(m)) return 'Password must be at least 8 characters long.';
+      if (/rate limit|too many|security purposes/i.test(m)) return 'Too many attempts. Please try again in a few minutes.';
+      if (/invalid email/i.test(m)) return 'Please enter a valid email address.';
+      return 'Something went wrong. Please try again.';
+    }
+
+    function ageFrom(dateStr) {
+      var b = new Date(dateStr + 'T00:00:00');
+      if (isNaN(b)) return -1;
+      var t = new Date();
+      var a = t.getFullYear() - b.getFullYear();
+      var m = t.getMonth() - b.getMonth();
+      if (m < 0 || (m === 0 && t.getDate() < b.getDate())) a--;
+      return a;
+    }
+
+    function setBusy(btn, busy, text) {
+      btn.disabled = busy;
+      if (text) btn.textContent = busy ? 'Please wait...' : text;
+    }
+
+    var ORDER = { sAbout: 1, sPhoto: 2, sPw: 3 };
+    function show(id) {
+      document.querySelectorAll('.step').forEach(function (s) { s.classList.toggle('on', s.id === id); });
+      var total = needsPassword ? 3 : 2;
+      var n = ORDER[id];
+      var bar = $('bar'), no = $('stepno');
+      if (n) {
+        bar.style.width = (n / total * 100) + '%';
+        no.textContent = 'Step ' + n + ' of ' + total;
+      } else {
+        bar.style.width = '0%';
+        no.textContent = '';
+      }
+      window.scrollTo(0, 0);
+    }
+
+    /* ---------- build the form options ---------- */
+    function buildOptions() {
+      var country = $('country');
+      country.innerHTML = '<option value="">Select</option>' + COUNTRIES.map(function (c) {
+        return '<option value="' + c[0] + '">' + c[0] + '</option>';
+      }).join('');
+
+      var dial = $('dial');
+      dial.innerHTML = COUNTRIES.map(function (c) {
+        return '<option value="' + c[1] + '">' + c[1] + ' ' + c[0] + '</option>';
+      }).join('');
+      dial.value = '+92';
+
+      country.addEventListener('change', function () {
+        var found = COUNTRIES.filter(function (c) { return c[0] === country.value; })[0];
+        if (found) dial.value = found[1];
+      });
+
+      $('interests').innerHTML = INTERESTS.map(function (name) {
+        return '<button type="button" class="chip" data-v="' + name + '">' + name + '</button>';
+      }).join('');
+      $('interests').addEventListener('click', function (e) {
+        var b = e.target.closest('.chip');
+        if (b) b.classList.toggle('on');
+      });
+
+      $('sections').innerHTML = SECTIONS.map(function (s) {
+        return '<label class="check"><input type="checkbox" value="' + s.key + '" checked><div>' + s.name +
+          '<small>' + s.note + '</small></div></label>';
+      }).join('');
+      $('sections').addEventListener('change', function (e) {
+        var lab = e.target.closest('.check');
+        if (lab) lab.classList.toggle('on', e.target.checked);
+      });
+      document.querySelectorAll('#sections .check').forEach(function (l) { l.classList.add('on'); });
+    }
+
+    /* ---------- step 1: account ---------- */
+    $('googleBtn').addEventListener('click', async function () {
+      $('accMsg').textContent = '';
+      try {
+        var sbc = await getSb();
+        var r = await sbc.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: new URL('register.html', window.location.href).href }
+        });
+        if (r.error) $('accMsg').textContent = 'Google sign-in is not available right now.';
+      } catch (err) {
+        console.error(err);
+        $('accMsg').textContent = 'Google sign-in is not available right now.';
+      }
+    });
+
+    $('emailForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var msg = $('accMsg');
+      msg.textContent = '';
+      var email = $('eEmail').value.trim();
+      var pw = $('ePw').value;
+      var pw2 = $('ePw2').value;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Please enter a valid email address.'; return; }
+      if (pw.length < 8) { msg.textContent = 'Password must be at least 8 characters long.'; return; }
+      if (pw !== pw2) { msg.textContent = 'Passwords do not match.'; return; }
+
+      var btn = $('emailBtn');
+      setBusy(btn, true);
+      try {
+        var sbc = await getSb();
+        var r = await sbc.auth.signUp({
+          email: email,
+          password: pw,
+          options: { emailRedirectTo: new URL('login.html', window.location.href).href }
+        });
+        if (r.error) { msg.textContent = friendly(r.error); return; }
+        if (r.data && r.data.session) { await init(); return; }
+        emailSent = email;
+        $('vEmail').textContent = email;
+        document.querySelectorAll('.step').forEach(function (s) { s.classList.remove('on'); });
+        $('sVerify').classList.add('on');
+        $('bar').style.width = '0%';
+        $('stepno').textContent = '';
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Something went wrong. Please try again.';
+      } finally {
+        setBusy(btn, false, 'Create account');
+      }
+    });
+
+    /* ---------- step 2: about you ---------- */
+    $('aboutForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var msg = $('aboutMsg');
+      msg.textContent = '';
+      var name = $('fName').value.trim();
+      var dob = $('dob').value;
+      var gender = $('gender').value;
+      var country = $('country').value;
+      var city = $('city').value.trim();
+      var dial = $('dial').value;
+      var phone = $('phone').value.replace(/\D/g, '');
+      var interests = Array.prototype.map.call(document.querySelectorAll('#interests .chip.on'), function (b) { return b.dataset.v; });
+      var sections = Array.prototype.map.call(document.querySelectorAll('#sections input:checked'), function (c) { return c.value; });
+
+      if (name.length < 2) { msg.textContent = 'Please enter your full name.'; return; }
+      if (!dob) { msg.textContent = 'Please enter your date of birth.'; return; }
+      var age = ageFrom(dob);
+      if (age < 0) { msg.textContent = 'Please enter a valid date of birth.'; return; }
+      if (age < 18) { msg.textContent = 'You must be 18 or older to use Gymingle.'; return; }
+      if (!gender) { msg.textContent = 'Please select your gender.'; return; }
+      if (!country) { msg.textContent = 'Please select your country.'; return; }
+      if (city.length < 2) { msg.textContent = 'Please enter your city.'; return; }
+      if (phone.length < 6 || phone.length > 15) { msg.textContent = 'Please enter a valid contact number.'; return; }
+      if (interests.length === 0) { msg.textContent = 'Please choose at least one interest.'; return; }
+      if (sections.length === 0) { msg.textContent = 'Please choose at least one section.'; return; }
+
+      about = {
+        full_name: name, dob: dob, age: age, gender: gender, country: country, city: city,
+        phone: phone, phone_country: dial, interests: interests, sections: sections
+      };
+      show('sPhoto');
+    });
+
+    /* ---------- step 3: photo ---------- */
+    $('photo').addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      $('photoMsg').textContent = '';
+      if (!f) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { $('photoMsg').textContent = 'Please choose a JPG, PNG or WebP image.'; this.value = ''; return; }
+      if (f.size > MAX_PHOTO) { $('photoMsg').textContent = 'Photo must be 5 MB or smaller.'; this.value = ''; return; }
+      photoFile = f;
+      var box = $('photoBox');
+      $('photoPrev').src = URL.createObjectURL(f);
+      box.classList.add('has');
+    });
+
+    $('photoNext').addEventListener('click', function () {
+      if (!photoFile) { $('photoMsg').textContent = 'Please add a profile photo to continue.'; return; }
+      if (needsPassword) { show('sPw'); return; }
+      finish($('photoNext'));
+    });
+
+    /* ---------- step 4: password (Google sign-ups only) ---------- */
+    $('pwForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var msg = $('pwMsg');
+      msg.textContent = '';
+      var p1 = $('pw1').value, p2 = $('pw2').value;
+      if (p1.length < 8) { msg.textContent = 'Password must be at least 8 characters long.'; return; }
+      if (p1 !== p2) { msg.textContent = 'Passwords do not match.'; return; }
+      finish($('finishBtn'), p1);
+    });
+
+    /* ---------- save everything (only now the account becomes complete) ---------- */
+    async function finish(btn, newPassword) {
+      var msg = needsPassword ? $('pwMsg') : $('photoMsg');
+      msg.textContent = '';
+      setBusy(btn, true);
+      try {
+        var sbc = await getSb();
+        var s = await sbc.auth.getSession();
+        if (!s.data.session) { msg.textContent = 'Your session has ended. Please log in again.'; return; }
+        var u = s.data.session.user;
+
+        if (needsPassword) {
+          var pr = await sbc.auth.updateUser({ password: newPassword });
+          if (pr.error) { msg.textContent = friendly(pr.error); return; }
+        }
+
+        var ext = (photoFile.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+        var path = u.id + '/avatar-' + Date.now() + '.' + ext;
+        var up = await sbc.storage.from('avatars').upload(path, photoFile, { contentType: photoFile.type, cacheControl: '3600' });
+        if (up.error) { msg.textContent = 'Could not upload your photo. Please try again.'; return; }
+        var avatar = sbc.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+
+        var upd = Object.assign({}, about, {
+          avatar_url: avatar,
+          profile_complete: true,
+          updated_at: new Date().toISOString()
+        });
+        var r = await sbc.from('profiles').update(upd).eq('id', u.id);
+        if (r.error) { console.error(r.error); msg.textContent = 'Could not save your profile. Please try again.'; return; }
+
+        window.location.replace('dashboard.html');
+      } catch (err) {
+        console.error(err);
+        msg.textContent = 'Something went wrong. Please try again.';
+      } finally {
+        setBusy(btn, false, btn.id === 'finishBtn' ? 'Finish' : 'Continue');
+      }
+    }
+
+    document.querySelectorAll('[data-back]').forEach(function (b) {
+      b.addEventListener('click', function () { show(b.dataset.back); });
+    });
+
+    /* ---------- decide where to start ---------- */
+    async function init() {
+      sb = await getSb();
+      var s = await sb.auth.getSession();
+      if (!s.data.session) { show('sAccount'); return; }
+
+      user = s.data.session.user;
+      var p = await sb.from('profiles').select('full_name, profile_complete').eq('id', user.id).single();
+      if (p.data && p.data.profile_complete) { window.location.replace('dashboard.html'); return; }
+
+      // Email sign-ups already chose a password; Google sign-ups choose one at the end
+      needsPassword = !(user.app_metadata && user.app_metadata.provider === 'email');
+      var name = (p.data && p.data.full_name) || (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || '';
+      $('fName').value = name;
+      show('sAbout');
+    }
+
+    buildOptions();
+    init().catch(function (e) {
+      console.error(e);
+      show('sAccount');
+    });
+
+    // Step 1 is shown by default until init() decides otherwise
+    show('sAccount');
+  })();
+  </script>
+</body>
+</html>

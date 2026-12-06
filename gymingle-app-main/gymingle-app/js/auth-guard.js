@@ -9,6 +9,7 @@
   'use strict';
 
   var LOGIN_PAGE = 'login.html';
+  var REGISTER_PAGE = 'register.html';
 
   // Session verify hone tak page chhupa rahe (flash na ho)
   document.documentElement.style.visibility = 'hidden';
@@ -33,6 +34,22 @@
     } catch (e) { /* ignore */ }
   }
 
+  // Accounts that have not finished registration can use only the registration page.
+  // Returns true when the page is being redirected.
+  async function requireCompleteProfile(sb, userId) {
+    var r = await sb.from('profiles').select('profile_complete').eq('id', userId).single();
+    if (r.error) {
+      // Do not lock out everyone if the check itself fails; the error is logged
+      console.error('Profile check failed:', r.error);
+      return false;
+    }
+    if (r.data && r.data.profile_complete === false) {
+      window.location.replace(REGISTER_PAGE);
+      return true;
+    }
+    return false;
+  }
+
   async function requireSession() {
     try {
       var sb = await getSb();
@@ -41,6 +58,9 @@
         window.location.replace(LOGIN_PAGE);
         return;
       }
+
+      // Registration must be finished before any app page opens
+      if (await requireCompleteProfile(sb, res.data.session.user.id)) return;
 
       // Baqi scripts ke liye: current logged-in user
       window.currentUser = res.data.session.user;
