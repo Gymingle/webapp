@@ -45,6 +45,7 @@
       case 'follow':  return 'started following you';
       case 'message': return row.body || '';
       case 'match':   return 'matched with you';
+      case 'mingle_like': return 'liked your profile on Mingle';
       default:        return '';
     }
   }
