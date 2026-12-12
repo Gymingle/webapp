@@ -135,7 +135,8 @@ a{color:inherit;}
 .post-menu-btn:hover{background:var(--accent-light);}
 
 .post-media{position:relative;width:100%;background:#000;overflow:hidden;display:flex;align-items:center;justify-content:center;}
-.post-media img,.post-media video{width:100%;height:100%;object-fit:cover;display:block;}
+.post-media{aspect-ratio:auto !important;height:auto !important;max-height:640px;background:#000;}
+.post-media img,.post-media video{width:100%;height:auto;max-height:640px;object-fit:contain;display:block;}
 .post-media .post-carousel-dots{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:5px;}
 .post-media .post-carousel-dots span{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.5);}
 .post-media .post-carousel-dots span.active{background:#fff;}
