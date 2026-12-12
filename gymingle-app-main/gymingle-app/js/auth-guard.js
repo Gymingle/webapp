@@ -50,8 +50,15 @@
     return false;
   }
 
-  // Mobile right-side menu (js/side-panel.js) on every app page
+  // Mobile right-side menu (js/side-panel.js) and the glass bar style (css/glass.css) on every app page
   function loadSidePanel() {
+    if (!document.getElementById('gm-glass-css')) {
+      var link = document.createElement('link');
+      link.id = 'gm-glass-css';
+      link.rel = 'stylesheet';
+      link.href = 'css/glass.css';
+      document.head.appendChild(link);
+    }
     if (document.getElementById('gm-side-script')) return;
     var sc = document.createElement('script');
     sc.id = 'gm-side-script';
