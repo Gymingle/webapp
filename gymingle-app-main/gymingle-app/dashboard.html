@@ -1326,7 +1326,39 @@
             .bottom-nav { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
             .main-content { padding-bottom: max(16px, calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 16px)); }
         }
-    </style>
+            /* ---------- Phase 4: glass (blur) bars, image fit, polish ---------- */
+        .sidebar,
+        .topbar,
+        .mobile-topbar,
+        .bottom-nav {
+            background: rgba(18, 18, 24, 0.66) !important;
+            background: color-mix(in srgb, var(--bg-card, #1a1a1a) 66%, transparent) !important;
+            -webkit-backdrop-filter: blur(18px) saturate(150%);
+            backdrop-filter: blur(18px) saturate(150%);
+        }
+        .topbar,
+        .mobile-topbar {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .bottom-nav {
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+        }
+        .sidebar {
+            border-right: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        /* Post photos keep their own shape: no stretching, no cropping */
+        .post-image-wrapper {
+            background: #000;
+        }
+        .post-image-wrapper img {
+            width: 100%;
+            height: auto;
+            max-height: 640px;
+            object-fit: contain;
+            display: block;
+        }
+</style>
 </head>
 <body>
 
