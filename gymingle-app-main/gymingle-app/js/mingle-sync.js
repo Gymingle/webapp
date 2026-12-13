@@ -125,7 +125,7 @@
     if (!me) return [];
 
     var r = await Promise.all([
-      sb.from('profiles').select(COLS).neq('id', me.id).eq('profile_complete', true).limit(300),
+      sb.from('profiles').select(COLS).neq('id', me.id).eq('profile_complete', true).eq('show_on_mingle', true).limit(300),
       sb.from('mingle_swipes').select('target_id').eq('user_id', me.id),
       sb.from('profiles').select('interests,teach,learn,fitness_goal,city,latitude,longitude').eq('id', me.id).maybeSingle()
     ]);

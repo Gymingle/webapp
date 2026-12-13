@@ -1072,6 +1072,40 @@
 
         </div>
         
+            <!-- Mingle visibility -->
+            <div class="edit-section" id="mingleVisibility">
+                <div class="section-title">Mingle</div>
+                <label class="edit-field" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+                    <div>
+                        <div style="font-weight:600;color:var(--text-primary);">Show my profile on Mingle</div>
+                        <div style="font-size:0.8rem;color:var(--text-secondary);">Off hides your profile from Mingle. Your posts and account are not affected.</div>
+                    </div>
+                    <input type="checkbox" id="mingleToggle" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
+                </label>
+            </div>
+
+            <!-- Change password (current password is checked first) -->
+            <div class="edit-section" id="password">
+                <div class="section-title">Change password</div>
+                <input id="pwCurrent" type="password" placeholder="Current password" autocomplete="current-password" style="width:100%;height:46px;padding:0 14px;margin-bottom:10px;border-radius:12px;border:1px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);font:inherit;">
+                <input id="pwNew" type="password" placeholder="New password (at least 8 characters)" autocomplete="new-password" style="width:100%;height:46px;padding:0 14px;margin-bottom:10px;border-radius:12px;border:1px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);font:inherit;">
+                <input id="pwNew2" type="password" placeholder="Confirm new password" autocomplete="new-password" style="width:100%;height:46px;padding:0 14px;margin-bottom:10px;border-radius:12px;border:1px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);font:inherit;">
+                <button id="pwSave" type="button" class="save-btn" style="width:100%;">Update password</button>
+                <div id="pwMsg" style="font-size:0.88rem;margin-top:8px;min-height:1.2em;"></div>
+            </div>
+
+            <!-- Follow requests (for private accounts) -->
+            <div class="edit-section" id="requests">
+                <div class="section-title">Follow requests</div>
+                <div id="reqList"></div>
+            </div>
+
+            <!-- Blocked accounts -->
+            <div class="edit-section" id="blocked">
+                <div class="section-title">Blocked accounts</div>
+                <div id="blockList"></div>
+            </div>
+
             <!-- Account: log out -->
             <div class="edit-section" id="account">
                 <div class="section-title">Account</div>
@@ -1501,5 +1535,6 @@
     <script src="js/unread-badge.js"></script>
   <script src="js/profile-sync.js"></script>
 
+    <script src="js/settings-extras.js"></script>
 </body>
 </html>

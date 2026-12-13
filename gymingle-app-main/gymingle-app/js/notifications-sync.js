@@ -46,6 +46,7 @@
       case 'message': return row.body || '';
       case 'match':   return 'matched with you';
       case 'mingle_like': return 'liked your profile on Mingle';
+      case 'follow_request': return 'requested to follow you';
       default:        return '';
     }
   }
@@ -139,7 +140,7 @@
 
         var target = null;
         if (n.type === 'message' || n.type === 'match') target = 'messages.html?user=' + encodeURIComponent(n.actorId);
-        if (n.type === 'follow') target = 'profile.html?id=' + encodeURIComponent(n.actorId);
+        if (n.type === 'follow' || n.type === 'follow_request') target = 'profile.html?id=' + encodeURIComponent(n.actorId);
 
         if (target) {
           // Wait for the "read" update to be saved, then open the chat or profile

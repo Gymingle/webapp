@@ -631,7 +631,9 @@
   async function setupFollowButton(c, targetId, displayName) {
     var btn = $('followBtn');
     var msg = $('msgBtn');
+    var blk = $('blockBtn');
     var edit = $('editBtn');
+    var note = $('privateNote');
     if (edit) edit.style.display = 'none';
     if (!btn) return;
     btn.style.display = '';
@@ -642,41 +644,108 @@
           '&name=' + encodeURIComponent(displayName || '');
       };
     }
-    var following = false;
 
+    var state = { following: false, requested: false, isPrivate: false, blocked: false };
     try {
-      var chk = await c.sb.from('follows').select('follower_id', { count: 'exact', head: true })
+      var pr = await c.sb.from('profiles').select('is_private').eq('id', targetId).single();
+      state.isPrivate = !!(pr.data && pr.data.is_private);
+      var fr = await c.sb.from('follows').select('follower_id', { count: 'exact', head: true })
         .eq('follower_id', c.user.id).eq('following_id', targetId);
-      following = (chk.count || 0) > 0;
-    } catch (e) { console.warn('follow check failed', e); }
+      state.following = (fr.count || 0) > 0;
+      var rq = await c.sb.from('follow_requests').select('target_id')
+        .eq('requester_id', c.user.id).eq('target_id', targetId);
+      state.requested = (rq.data || []).length > 0;
+      var bl = await c.sb.from('blocks').select('blocked_id')
+        .eq('blocker_id', c.user.id).eq('blocked_id', targetId);
+      state.blocked = (bl.data || []).length > 0;
+    } catch (e) { console.warn('follow state failed', e); }
+
+    function adjustFollowers(delta) {
+      var fc = $('followerCount');
+      if (fc) fc.textContent = Math.max(0, (parseInt(fc.textContent, 10) || 0) + delta);
+    }
 
     function paint() {
-      btn.innerHTML = following
-        ? '<i class="fas fa-user-check"></i> Following'
-        : '<i class="fas fa-user-plus"></i> Follow';
-      btn.className = 'action-btn ' + (following ? 'secondary' : 'primary');
-      btn.setAttribute('aria-pressed', following ? 'true' : 'false');
+      btn.style.display = state.blocked ? 'none' : '';
+      if (state.following) {
+        btn.innerHTML = '<i class="fas fa-user-check"></i> Following';
+        btn.className = 'action-btn secondary';
+      } else if (state.requested) {
+        btn.innerHTML = '<i class="fas fa-clock"></i> Requested';
+        btn.className = 'action-btn secondary';
+      } else {
+        btn.innerHTML = '<i class="fas fa-user-plus"></i> Follow';
+        btn.className = 'action-btn primary';
+      }
+      if (note) note.style.display = (state.isPrivate && !state.following && !state.blocked) ? '' : 'none';
+      if (blk) {
+        blk.innerHTML = state.blocked ? '<i class="fas fa-ban"></i> Unblock' : '<i class="fas fa-ban"></i> Block';
+        blk.style.display = '';
+      }
     }
     paint();
 
     btn.onclick = async function () {
       btn.disabled = true;
       try {
-        var r = following
-          ? await c.sb.from('follows').delete().eq('follower_id', c.user.id).eq('following_id', targetId)
-          : await c.sb.from('follows').insert({ follower_id: c.user.id, following_id: targetId });
-        if (r.error && r.error.code !== '23505') throw r.error;
-        following = !following;
+        if (state.following) {
+          var d = await c.sb.from('follows').delete().eq('follower_id', c.user.id).eq('following_id', targetId);
+          if (d.error) throw d.error;
+          state.following = false;
+          adjustFollowers(-1);
+          toast('Unfollowed ' + displayName);
+        } else if (state.requested) {
+          var cr = await c.sb.from('follow_requests').delete().eq('requester_id', c.user.id).eq('target_id', targetId);
+          if (cr.error) throw cr.error;
+          state.requested = false;
+          toast('Request cancelled');
+        } else if (state.isPrivate) {
+          var ir = await c.sb.from('follow_requests').insert({ requester_id: c.user.id, target_id: targetId });
+          if (ir.error && ir.error.code !== '23505') throw ir.error;
+          state.requested = true;
+          toast('Request sent to ' + displayName);
+        } else {
+          var ins = await c.sb.from('follows').insert({ follower_id: c.user.id, following_id: targetId });
+          if (ins.error && ins.error.code !== '23505') throw ins.error;
+          state.following = true;
+          adjustFollowers(1);
+          toast('Following ' + displayName);
+        }
         paint();
-        var fc = $('followerCount');
-        if (fc) fc.textContent = Math.max(0, (parseInt(fc.textContent, 10) || 0) + (following ? 1 : -1));
-        toast(following ? 'Following ' + displayName : 'Unfollowed ' + displayName);
       } catch (err) {
         console.error('Follow failed:', err);
-        toast('Could not update follow: ' + (err.message || 'try again'), 'error');
+        toast('Could not update: ' + (err.message || 'try again'), 'error');
       }
       btn.disabled = false;
     };
+
+    if (blk) {
+      blk.onclick = async function () {
+        blk.disabled = true;
+        try {
+          if (state.blocked) {
+            var ub = await c.sb.from('blocks').delete().eq('blocker_id', c.user.id).eq('blocked_id', targetId);
+            if (ub.error) throw ub.error;
+            state.blocked = false;
+            toast('Unblocked ' + displayName);
+          } else {
+            var b1 = await c.sb.from('blocks').insert({ blocker_id: c.user.id, blocked_id: targetId });
+            if (b1.error && b1.error.code !== '23505') throw b1.error;
+            state.blocked = true;
+            state.following = false;
+            state.requested = false;
+            await c.sb.from('follows').delete().eq('follower_id', c.user.id).eq('following_id', targetId);
+            await c.sb.from('follow_requests').delete().eq('requester_id', c.user.id).eq('target_id', targetId);
+            toast('Blocked ' + displayName);
+          }
+          paint();
+        } catch (err) {
+          console.error('Block failed:', err);
+          toast('Could not update block.', 'error');
+        }
+        blk.disabled = false;
+      };
+    }
   }
 
   function shareProfileReal() {
