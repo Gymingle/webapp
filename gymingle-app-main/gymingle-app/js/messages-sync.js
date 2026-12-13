@@ -2866,6 +2866,7 @@
     if (gcall && p.callId === gcall.id && p.t === 'decline') { toast('Someone declined the call'); return; }
     if (p.t === 'invite') {
       if (rtcId || rtcInbound) { rtcSend(p.from, { t: 'decline', callId: p.callId, busy: true }).catch(function () {}); return; }
+      if (!claimCall(p.callId)) return;
       rtcInbound = p;
       showIncoming(p);
       return;
@@ -2902,7 +2903,45 @@
     }
   }
 
+  // Only one open tab shows a given call (same rule as js/call-inbox.js)
+  var CALL_LOCK = 'gm_call_lock';
+  var callTab = null;
+  function myCallTab() {
+    if (!callTab) {
+      try { callTab = sessionStorage.getItem('gm_tab'); } catch (e) {}
+      if (!callTab) {
+        callTab = Math.random().toString(36).slice(2);
+        try { sessionStorage.setItem('gm_tab', callTab); } catch (e) {}
+      }
+    }
+    return callTab;
+  }
+  function claimCall(callId) {
+    try {
+      var cur = JSON.parse(localStorage.getItem(CALL_LOCK) || 'null');
+      if (cur && cur.callId === callId && cur.owner !== myCallTab() && Date.now() - cur.t < 45000) return false;
+      localStorage.setItem(CALL_LOCK, JSON.stringify({ callId: callId, owner: myCallTab(), t: Date.now() }));
+      return true;
+    } catch (e) { return true; }
+  }
+  function releaseCall() {
+    try { localStorage.removeItem(CALL_LOCK); } catch (e) {}
+  }
+  // Another tab answered or declined this call: close the sheet here too
+  window.addEventListener('storage', function (e) {
+    if (e.key === CALL_LOCK && !e.newValue) {
+      var sh = document.getElementById('incomingCallSheet');
+      if (sh) sh.remove();
+      if (window.GymingleSound) window.GymingleSound.stopRing();
+    }
+  });
+
   function showIncoming(p) {
+    if (window.GymingleSound) window.GymingleSound.startRing();
+    var stopAll = function () {
+      if (window.GymingleSound) window.GymingleSound.stopRing();
+      releaseCall();
+    };
     openSheet('incomingCallSheet', function (box, close) {
       box.appendChild(sheetTitle(p.kind === 'video' ? 'Incoming video call' : 'Incoming voice call'));
       box.appendChild(gEl('div', 'color:#8696a0;margin-bottom:14px;', p.fromName || 'Someone'));
@@ -2910,11 +2949,13 @@
       var acc = sheetButton('Accept', true);
       dec.addEventListener('click', function () {
         close();
+        stopAll();
         rtcInbound = null;
         rtcSend(p.from, { t: 'decline', callId: p.callId }).catch(function () {});
       });
       acc.addEventListener('click', async function () {
         close();
+        stopAll();
         await acceptRtc(p);
       });
       box.appendChild(sheetRow([dec, acc]));
@@ -2922,6 +2963,7 @@
     // Not answered in 45 seconds: decline automatically
     setTimeout(function () {
       if (rtcInbound === p) {
+        stopAll();
         rtcInbound = null;
         var sh = document.getElementById('incomingCallSheet');
         if (sh) sh.remove();
@@ -2940,8 +2982,9 @@
     try { o = JSON.parse(raw); } catch (e) { return; }
     if (!o || !o.p || Date.now() - o.t > 45000) return;
     if (rtcId || rtcInbound || gcall || gInbound) return;
-    rtcInbound = o.p;
-    showIncoming(o.p);
+    // The user already tapped "Answer" on the banner, so accept now (no second prompt)
+    rtcInbound = null;
+    acceptRtc(o.p);
   }
 
   async function acceptRtc(p) {
