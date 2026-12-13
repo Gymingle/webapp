@@ -293,7 +293,7 @@
   };
 
   /* ---------- swipe: drag the card to the right (like) or the left (skip) ----------
-     Buttons, arrows and links inside the card are not dragged. Vertical scrolling still works. */
+     The Like / Skip / Message buttons and text fields are not dragged. The photo arrows can be. Vertical scrolling still works. */
   (function setupSwipe() {
     var THRESHOLD = 100;   // pixels the card must move before it counts
     var drag = null;
@@ -302,7 +302,8 @@
 
     document.addEventListener('pointerdown', function (e) {
       if (e.button !== undefined && e.button !== 0) return;
-      if (e.target.closest && e.target.closest('button, a, input, select, textarea')) return;
+      // Like / Skip / Message buttons and text fields are not dragged; the photo arrows are
+      if (e.target.closest && e.target.closest('.card-actions, input, select, textarea, a')) return;
       var card = cardOf(e.target);
       if (!card) return;
       drag = { card: card, x: e.clientX, y: e.clientY, dx: 0, locked: false, pid: e.pointerId };
