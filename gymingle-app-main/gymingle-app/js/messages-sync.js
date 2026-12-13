@@ -2930,6 +2930,20 @@
     }, 45000);
   }
 
+  // Call that arrived on another page: open it here so the user can answer
+  function checkPendingCall() {
+    var raw = null;
+    try { raw = sessionStorage.getItem('gm_pending_call'); } catch (e) {}
+    if (!raw) return;
+    try { sessionStorage.removeItem('gm_pending_call'); } catch (e) {}
+    var o = null;
+    try { o = JSON.parse(raw); } catch (e) { return; }
+    if (!o || !o.p || Date.now() - o.t > 45000) return;
+    if (rtcId || rtcInbound || gcall || gInbound) return;
+    rtcInbound = o.p;
+    showIncoming(o.p);
+  }
+
   async function acceptRtc(p) {
     rtcInbound = null;
     rtcId = p.callId;
@@ -3523,6 +3537,7 @@
   init().then(function () {
     whenReady(function () {
       startInbox();
+      checkPendingCall();
       checkScheduledBackup();
       renderActiveUsers();
       renderChats();

@@ -64,6 +64,12 @@
     sc.id = 'gm-side-script';
     sc.src = 'js/side-panel.js';
     document.body.appendChild(sc);
+    if (!document.getElementById('gm-call-script')) {
+      var cs = document.createElement('script');
+      cs.id = 'gm-call-script';
+      cs.src = 'js/call-inbox.js';
+      document.body.appendChild(cs);
+    }
   }
 
   async function requireSession() {
