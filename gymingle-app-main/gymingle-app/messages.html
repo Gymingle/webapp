@@ -1296,7 +1296,7 @@ transition: background-color 0.2s ease, color 0.2s ease;
 .mobile-menu-btn:hover {
 background: var(--accent-light);
 }
-/* Mobile: keep message box visible above bottom menu */
+/* Mobile: keep the message box visible above the bottom menu */
 @media (max-width: 768px) {
   .messenger-layout {
     height: calc(100vh - 150px) !important;
@@ -1307,12 +1307,25 @@ background: var(--accent-light);
   .chat-messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   .chat-input-area { flex-shrink: 0; padding-bottom: 10px; }
 }
-/* Mobile: hide bottom menu while a chat is open, so the message box is visible */
-@media (max-width: 768px) {
-  body:has(.chat-view-panel.active) .bottom-nav { display: none !important; }
-  body:has(.chat-view-panel.active) .main-content { padding-bottom: 0 !important; }
-  body:has(.chat-view-panel.active) .messenger-layout { height: calc(100dvh - 100px) !important; }
-}
+        /* Call screen: larger on laptops, and the whole face stays visible (no cropping) */
+        #callVideoStage video {
+            object-fit: contain !important;
+            background: #000;
+        }
+        #callVideoStage #localVideo {
+            width: 26% !important;
+            max-width: 220px;
+            height: auto !important;
+            aspect-ratio: 4 / 3;
+        }
+        @media (min-width: 769px) {
+            #callVideoStage {
+                width: min(860px, 90vw) !important;
+                height: min(64vh, 580px) !important;
+                max-width: 90vw;
+                margin: 0 auto;
+            }
+        }
 </style>
 </head>
 <body>
