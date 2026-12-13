@@ -291,4 +291,64 @@
     renderProfile();
     toast('Found ' + filteredProfiles.length + ' profiles matching your filters');
   };
+
+  /* ---------- swipe: drag the card to the right (like) or the left (skip) ----------
+     Buttons, arrows and links inside the card are not dragged. Vertical scrolling still works. */
+  (function setupSwipe() {
+    var THRESHOLD = 100;   // pixels the card must move before it counts
+    var drag = null;
+
+    function cardOf(el) { return el && el.closest ? el.closest('.mingle-card') : null; }
+
+    document.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (e.target.closest && e.target.closest('button, a, input, select, textarea')) return;
+      var card = cardOf(e.target);
+      if (!card) return;
+      drag = { card: card, x: e.clientX, y: e.clientY, dx: 0, locked: false, pid: e.pointerId };
+      card.style.touchAction = 'pan-y';
+      card.style.transition = 'none';
+    });
+
+    document.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x;
+      var dy = e.clientY - drag.y;
+      if (!drag.locked) {
+        // Mostly vertical movement is a page scroll, not a swipe
+        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) { drag = null; return; }
+        if (Math.abs(dx) < 6) return;
+        drag.locked = true;
+        try { drag.card.setPointerCapture(drag.pid); } catch (err) { /* ignore */ }
+      }
+      drag.dx = dx;
+      drag.card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 20) + 'deg)';
+      drag.card.style.opacity = String(Math.max(0.5, 1 - Math.abs(dx) / 500));
+    });
+
+    function finish() {
+      if (!drag) return;
+      var d = drag;
+      drag = null;
+      d.card.style.transition = 'transform .25s ease, opacity .25s ease';
+      if (!d.locked) { d.card.style.transform = ''; d.card.style.opacity = ''; return; }
+
+      if (Math.abs(d.dx) >= THRESHOLD) {
+        var cur = filteredProfiles[currentProfileIndex];
+        var dir = d.dx > 0 ? 1 : -1;
+        d.card.style.transform = 'translateX(' + (dir * window.innerWidth) + 'px) rotate(' + (dir * 25) + 'deg)';
+        d.card.style.opacity = '0';
+        setTimeout(function () {
+          if (dir > 0 && cur) window.likeProfile(cur.id);
+          else window.skipProfile();
+        }, 220);
+      } else {
+        d.card.style.transform = '';
+        d.card.style.opacity = '';
+      }
+    }
+
+    document.addEventListener('pointerup', finish);
+    document.addEventListener('pointercancel', finish);
+  })();
 })();
