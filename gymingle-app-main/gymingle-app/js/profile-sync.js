@@ -184,8 +184,11 @@
 
     // Stats + posts (alag se, taake error aaye to baqi page na ruke)
     try {
-      ['postCount', 'followerCount', 'followingCount'].forEach(function (id) {
+      ['postCount', 'followerCount', 'followingCount', 'mingleLikes'].forEach(function (id) {
         if ($(id)) $(id).textContent = '–';
+      });
+      sb.rpc('mingle_like_count', { uid: targetId }).then(function (r) {
+        if ($('mingleLikes')) $('mingleLikes').textContent = String((!r.error && r.data) || 0);
       });
       var counts = await Promise.all([
         countRows(sb, 'posts', 'user_id', targetId),

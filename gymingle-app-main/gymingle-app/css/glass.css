@@ -39,3 +39,12 @@
   object-fit: contain;
   display: block;
 }
+
+/* Messenger: chat header and the pinned bar */
+.chat-header,
+#pinBanner {
+  background: rgba(18, 18, 24, 0.66) !important;
+  background: color-mix(in srgb, var(--bg-card, #1a1a1a) 66%, transparent) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+}
