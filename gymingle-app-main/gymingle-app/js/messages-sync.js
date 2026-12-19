@@ -579,27 +579,50 @@
   };
   DB.subscribeToChat = function () { return { unsubscribe: function () {} }; };
 
+  // Optimistic send: the message appears at once (with a clock), then is saved in the background
   window.sendMessage = async function () {
-    if (sending) return;
     var text = chatInput.value.trim();
     if (!text || !currentChatId) return;
     var chat = chats.find(function (c) { return c.id === currentChatId; });
     if (!chat) return;
-    sending = true;
+
+    var replyId = replyingTo ? replyingTo.id : null;
+    var tempId = uid('tmp');
+    var pending = {
+      id: tempId, sender: 'me', text: text, time: nowTime(), type: 'text', status: 'sending',
+      replyTo: replyId, dateKey: new Date().toDateString(), createdAt: new Date().toISOString(),
+      reactions: [], pinned: false, edited: false
+    };
+
+    // Clear the box and show the message right away; keep focus so the keyboard stays open
+    chatInput.value = '';
+    chatInput.style.height = 'auto';
+    cancelReply();
+    chat.messages.push(pending);
+    renderMessages(chat);
+    chatInput.focus();
+    scrollToBottom();
+
+    // DB.sendMessage adds the saved copy to chat.messages itself, so pass a separate object
+    var payload = { id: uid('m'), sender: 'me', text: text, time: nowTime(), type: 'text', status: 'sending', replyTo: replyId };
+    var saved = null;
     try {
-      var saved = await DB.sendMessage(chat.id, {
-        id: uid('m'), sender: 'me', text: text, time: nowTime(), type: 'text',
-        status: 'sending', replyTo: replyingTo ? replyingTo.id : null
-      });
-      if (!saved) return;                       // Keep the text in the input if sending failed
-      cancelReply();
-      chatInput.value = '';
-      chatInput.style.height = 'auto';
+      saved = await DB.sendMessage(chat.id, payload);
+    } catch (e) {
+      console.error('send failed', e);
+    }
+
+    // Remove the pending copy; on success the saved one is already in the list
+    chat.messages = chat.messages.filter(function (m) { return m.id !== tempId; });
+    if (!saved) {
+      // Failed: give the text back so nothing is lost
+      if (currentChatId === chat.id && !chatInput.value) chatInput.value = text;
       renderMessages(chat);
-      renderChats();
-      chatInput.focus();
-      scrollToBottom();
-    } finally { sending = false; }
+      return;
+    }
+    renderMessages(chat);
+    renderChats();
+    scrollToBottom();
   };
 
   // Disable the simulated status and auto-reply functions from messages.html
