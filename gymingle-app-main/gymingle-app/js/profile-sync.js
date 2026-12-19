@@ -129,6 +129,20 @@
     if ($('profileUsername')) $('profileUsername').textContent = username;
     if ($('profileName'))     $('profileName').textContent = name;
     if ($('profileBio'))      $('profileBio').textContent = row.bio || 'No bio yet. Tap Edit Profile to add one.';
+    // Teach & Grow: show what the user teaches and wants to learn (saved from Settings)
+    function fillTeachTags(el, list, emptyHtml) {
+      if (!el) return;
+      var items = Array.isArray(list) ? list.filter(Boolean) : [];
+      el.innerHTML = items.length
+        ? items.map(function (t) { return '<span class="tg-tag">' + esc(t) + '</span>'; }).join('')
+        : emptyHtml;
+    }
+    var emptyMain = '<span class="tg-empty">Not added yet</span>';
+    var emptyTab = '<span class="tg-empty">Not added yet</span>';
+    fillTeachTags($('teachValues'), row.teach, emptyMain);
+    fillTeachTags($('learnValues'), row.learn, emptyMain);
+    fillTeachTags($('teachTabTags'), row.teach, emptyTab);
+    fillTeachTags($('learnTabTags'), row.learn, emptyTab);
     if ($('profileTagGrow')) {
       var tgShow = !!row.tag_grow_show && !!(row.tag_grow_text && String(row.tag_grow_text).trim());
       $('profileTagGrow').textContent = tgShow ? row.tag_grow_text : '';
