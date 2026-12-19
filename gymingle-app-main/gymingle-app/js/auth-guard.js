@@ -64,6 +64,18 @@
     sc.id = 'gm-side-script';
     sc.src = 'js/side-panel.js';
     document.body.appendChild(sc);
+    if (!document.getElementById('gm-sound-script')) {
+      var ss = document.createElement('script');
+      ss.id = 'gm-sound-script';
+      ss.src = 'js/sounds.js';
+      document.body.appendChild(ss);
+    }
+    if (!document.getElementById('gm-post-viewer-script')) {
+      var pv = document.createElement('script');
+      pv.id = 'gm-post-viewer-script';
+      pv.src = 'js/post-viewer.js';
+      document.body.appendChild(pv);
+    }
     if (!document.getElementById('gm-call-script')) {
       var cs = document.createElement('script');
       cs.id = 'gm-call-script';

@@ -1,7 +1,8 @@
 /* =============================================
    GYMINGLE — saved-sync.js  (Step 7: Saved Posts)
-   - Dashboard: har post par bookmark icon (save / unsave)
-   - Profile (apna): "Saved" tab mein saved posts ki list
+   - Dashboard: bookmark icon on every post (save / unsave)
+   - Profile (own): "Saved" tab with the saved posts
+     Each post has data-post-id, so tapping it opens the post viewer (js/post-viewer.js)
    ============================================= */
 (function () {
   'use strict';
@@ -74,17 +75,6 @@
   }
 
   /* ---------- profile: Saved tab ---------- */
-  function findSavedTab() {
-    var best = null;
-    document.querySelectorAll('button, a, div, span, li').forEach(function (el) {
-      if (el.textContent.trim().toLowerCase() === 'saved' ||
-          el.textContent.trim().toLowerCase().replace(/\s+/g, '') === 'saved') {
-        if (!best || best.contains(el)) best = el; // sab se andar wala
-      }
-    });
-    return best;
-  }
-
   async function renderSaved(box) {
     box.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-secondary);">Loading...</div>';
     try {
@@ -98,16 +88,23 @@
           '<p>No saved posts yet. Tap the bookmark on a post to save it.</p></div>';
         return;
       }
-      var p = await sb.from('posts').select('id, content, image_url').in('id', order);
+      var p = await sb.from('posts').select('id, content, image_url, media').in('id', order);
       if (p.error) throw p.error;
       var map = {};
       (p.data || []).forEach(function (x) { map[x.id] = x; });
       box.innerHTML = order.filter(function (id) { return map[id]; }).map(function (id) {
         var x = map[id];
-        if (x.image_url) {
-          return '<div class="post-thumb-container"><img class="post-thumb" src="' + esc(x.image_url) + '" alt="Saved post" loading="lazy"></div>';
+        var thumb = x.image_url || (Array.isArray(x.media) && x.media[0] && x.media[0].url) || '';
+        var isVideo = !x.image_url && Array.isArray(x.media) && x.media[0] && x.media[0].type === 'video';
+        if (thumb && !isVideo) {
+          return '<div class="post-thumb-container" data-post-id="' + esc(id) + '" style="cursor:pointer;">' +
+            '<img class="post-thumb" src="' + esc(thumb) + '" alt="Saved post" loading="lazy"></div>';
         }
-        return '<div class="post-thumb-container" style="display:flex;align-items:center;justify-content:center;padding:8px;font-size:.8rem;text-align:center;overflow:hidden;">' +
+        if (isVideo) {
+          return '<div class="post-thumb-container" data-post-id="' + esc(id) + '" style="cursor:pointer;">' +
+            '<video class="post-thumb" src="' + esc(thumb) + '#t=0.1" muted playsinline preload="metadata"></video></div>';
+        }
+        return '<div class="post-thumb-container" data-post-id="' + esc(id) + '" style="cursor:pointer;display:flex;align-items:center;justify-content:center;padding:8px;font-size:.8rem;text-align:center;overflow:hidden;">' +
           esc(String(x.content || '').slice(0, 80)) + '</div>';
       }).join('');
     } catch (e) {
@@ -116,17 +113,16 @@
     }
   }
 
-    function initProfile() {
+  function initProfile() {
     if (!$('profileUsername')) return;
     var btn = $('savedTabBtn');
 
-    // doosre ke profile par Saved tab chhupa do (saved posts private hoti hain)
+    // Saved posts are private: hide the Saved tab on other users' profiles
     if (new URLSearchParams(window.location.search).get('id')) {
       if (btn) btn.style.display = 'none';
       return;
     }
 
-    // Agar HTML mein savedContainer nahi hai to khud bana do
     var container = $('savedContainer');
     if (!container) {
       container = document.createElement('div');
@@ -145,7 +141,6 @@
 
     window.loadSavedPosts = function () { renderSaved(grid); };
   }
-  
 
   /* ---------- init ---------- */
   async function init() {
