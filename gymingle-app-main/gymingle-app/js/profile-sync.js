@@ -584,6 +584,15 @@
       }).filter(Boolean);
     }
 
+    // A skill typed but not confirmed with Enter is saved too
+    function tagListWithPending(sel, inputId) {
+      var list = tagList(sel);
+      var inp = document.getElementById(inputId);
+      var pending = inp ? inp.value.trim() : '';
+      if (pending && list.indexOf(pending) === -1) list.push(pending);
+      return list;
+    }
+
     var links = Array.prototype.map.call(document.querySelectorAll('#linksContainer .link-item'), function (item) {
       var t = item.querySelector('.link-title');
       var u = item.querySelector('.link-url');
@@ -608,8 +617,8 @@
       interests: interestList,
       hashtags: hashtags,
       is_private: priv,
-      teach: tagList('#teachTags .tg-tag'),
-      learn: tagList('#learnTags .tg-tag'),
+      teach: tagListWithPending('#teachTags .tg-tag', 'editTeachInput'),
+      learn: tagListWithPending('#learnTags .tg-tag', 'editLearnInput'),
       links: links
     };
     if ($('editTagGrow')) {
