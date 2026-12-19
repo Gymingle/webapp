@@ -3594,6 +3594,21 @@
     st.textContent = '@media (max-width: 768px){ body.kb-open .bottom-nav, body.kb-open .mobile-bottom-nav, body.kb-open nav.bottom-nav { display: none !important; } }';
     document.head.appendChild(st);
     var hideTimer = null;
+    // Tapping a button in the message bar (Send, etc.) must not take focus away from the box,
+    // otherwise the keyboard closes. The click still works.
+    var composer = chatInput.closest('form, .composer, .chat-input-row, .input-bar, .chat-input') || chatInput.parentElement;
+    if (composer) {
+      composer.addEventListener('pointerdown', function (e) {
+        if (e.target.closest && e.target.closest('button') && document.activeElement === chatInput) {
+          e.preventDefault();
+        }
+      });
+      composer.addEventListener('mousedown', function (e) {
+        if (e.target.closest && e.target.closest('button') && document.activeElement === chatInput) {
+          e.preventDefault();
+        }
+      });
+    }
     chatInput.addEventListener('focus', function () {
       clearTimeout(hideTimer);
       document.body.classList.add('kb-open');
