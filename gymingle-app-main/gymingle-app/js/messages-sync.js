@@ -3630,12 +3630,6 @@
         e.preventDefault();
       }
     }, true);
-    document.addEventListener('touchstart', function (e) {
-      var t = e.target;
-      if (t && t.closest && t.closest('#sendBtn') && document.activeElement === chatInput) {
-        e.preventDefault();
-      }
-    }, { capture: true, passive: false });
     // Tapping a button in the message bar (Send, etc.) must not take focus away from the box,
     // otherwise the keyboard closes. The click still works.
     var composer = chatInput.closest('form, .composer, .chat-input-row, .input-bar, .chat-input') || chatInput.parentElement;
