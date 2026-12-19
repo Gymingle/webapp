@@ -1253,6 +1253,7 @@
     var _openChatOrig = window.openChat;
     window.openChat = function (id) {
       stickToBottom = true;
+      markChatNotificationsRead(id);
       // Hide the list until it is positioned at the latest message (no visible jump)
       chatMessages.style.opacity = '0';
       setTimeout(function () { chatMessages.style.opacity = '1'; }, 3000);
@@ -2972,6 +2973,15 @@
     }, 45000);
   }
 
+  // Opening a chat marks its message notifications as read (badge follows)
+  async function markChatNotificationsRead(otherId) {
+    if (!sb || !me || !otherId) return;
+    var r = await sb.from('notifications').update({ is_read: true })
+      .eq('user_id', me.id).eq('actor_id', otherId).eq('type', 'message').eq('is_read', false);
+    if (r.error) console.error('mark chat notifications read failed:', r.error);
+    if (window.refreshUnreadBadge) window.refreshUnreadBadge();
+  }
+
   // Call that arrived on another page: open it here so the user can answer
   function checkPendingCall() {
     var raw = null;
@@ -3574,6 +3584,27 @@
     b.addEventListener('click', function () { window.openBackupSheet(); });
     row.appendChild(b);
     anchor.parentElement.insertBefore(row, anchor);
+  })();
+
+  /* ---------- mobile keyboard: keep the message box above the keyboard ---------- */
+  (function keyboardFit() {
+    var vv = window.visualViewport;
+    if (!vv) return;
+    function fit() {
+      var layout = document.querySelector('.messenger-layout');
+      if (!layout) return;
+      var keyboard = window.innerHeight - vv.height;
+      if (keyboard > 120) {
+        var top = layout.getBoundingClientRect().top;
+        layout.style.height = Math.max(180, vv.height - top - 8) + 'px';
+        if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+      } else {
+        layout.style.height = '';
+      }
+    }
+    vv.addEventListener('resize', fit);
+    if (chatInput) chatInput.addEventListener('focus', function () { setTimeout(fit, 350); });
+    if (chatInput) chatInput.addEventListener('blur', function () { setTimeout(fit, 350); });
   })();
 
   /* ---------- start ---------- */

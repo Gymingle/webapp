@@ -70,6 +70,12 @@
       ss.src = 'js/sounds.js';
       document.body.appendChild(ss);
     }
+    if (!document.getElementById('gm-live-script')) {
+      var lv = document.createElement('script');
+      lv.id = 'gm-live-script';
+      lv.src = 'js/live-inbox.js';
+      document.body.appendChild(lv);
+    }
     if (!document.getElementById('gm-post-viewer-script')) {
       var pv = document.createElement('script');
       pv.id = 'gm-post-viewer-script';
