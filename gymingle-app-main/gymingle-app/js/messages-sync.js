@@ -3594,6 +3594,25 @@
     st.textContent = '@media (max-width: 768px){ body.kb-open .bottom-nav, body.kb-open .mobile-bottom-nav, body.kb-open nav.bottom-nav { display: none !important; } }';
     document.head.appendChild(st);
     var hideTimer = null;
+    // Send button: taking the pointer down must not move focus away from the box (keeps the keyboard open)
+    document.addEventListener('pointerdown', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('#sendBtn') && document.activeElement === chatInput) {
+        e.preventDefault();
+      }
+    }, true);
+    document.addEventListener('mousedown', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('#sendBtn') && document.activeElement === chatInput) {
+        e.preventDefault();
+      }
+    }, true);
+    document.addEventListener('touchstart', function (e) {
+      var t = e.target;
+      if (t && t.closest && t.closest('#sendBtn') && document.activeElement === chatInput) {
+        e.preventDefault();
+      }
+    }, { capture: true, passive: false });
     // Tapping a button in the message bar (Send, etc.) must not take focus away from the box,
     // otherwise the keyboard closes. The click still works.
     var composer = chatInput.closest('form, .composer, .chat-input-row, .input-bar, .chat-input') || chatInput.parentElement;
