@@ -579,6 +579,13 @@
   };
   DB.subscribeToChat = function () { return { unsubscribe: function () {} }; };
 
+  // Only the newest bubble plays the entry animation; re-renders do not replay it (no blink)
+  function markLastAsNew() {
+    if (!chatMessages) return;
+    var all = chatMessages.querySelectorAll('.msg-wrapper');
+    if (all.length) all[all.length - 1].classList.add('is-new');
+  }
+
   // Optimistic send: the message appears at once (with a clock), then is saved in the background
   window.sendMessage = async function () {
     var text = chatInput.value.trim();
@@ -600,6 +607,7 @@
     cancelReply();
     chat.messages.push(pending);
     renderMessages(chat);
+    markLastAsNew();
     chatInput.focus();
     scrollToBottom();
 

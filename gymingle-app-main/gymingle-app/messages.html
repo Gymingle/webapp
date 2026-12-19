@@ -587,8 +587,10 @@ padding: 6px 14px; border-radius: 50px; margin: 4px 0; display: flex; align-item
 /* Message wrapper with hover actions */
 .msg-wrapper {
 display: flex; flex-direction: column; max-width: 75%;
-position: relative; animation: msgAppear 0.3s ease forwards;
-opacity: 0; transform: translateY(8px);
+position: relative; opacity: 1; transform: none; animation: none;
+}
+.msg-wrapper.is-new {
+animation: msgAppear 0.3s ease forwards; opacity: 0; transform: translateY(8px);
 }
 .msg-wrapper.sent { align-self: flex-end; align-items: flex-end; }
 .msg-wrapper.received { align-self: flex-start; align-items: flex-start; }
