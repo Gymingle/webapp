@@ -3586,25 +3586,24 @@
     anchor.parentElement.insertBefore(row, anchor);
   })();
 
-  /* ---------- mobile keyboard: keep the message box above the keyboard ---------- */
-  (function keyboardFit() {
-    var vv = window.visualViewport;
-    if (!vv) return;
-    function fit() {
-      var layout = document.querySelector('.messenger-layout');
-      if (!layout) return;
-      var keyboard = window.innerHeight - vv.height;
-      if (keyboard > 120) {
-        var top = layout.getBoundingClientRect().top;
-        layout.style.height = Math.max(180, vv.height - top - 8) + 'px';
-        if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
-      } else {
-        layout.style.height = '';
-      }
-    }
-    vv.addEventListener('resize', fit);
-    if (chatInput) chatInput.addEventListener('focus', function () { setTimeout(fit, 350); });
-    if (chatInput) chatInput.addEventListener('blur', function () { setTimeout(fit, 350); });
+  /* ---------- mobile keyboard: while the message box is focused, hide the bottom menu
+     and bring the box into view once (no forced scrolling, so the list does not jump) ---------- */
+  (function keyboardFocus() {
+    if (!chatInput) return;
+    var st = document.createElement('style');
+    st.textContent = '@media (max-width: 768px){ body.kb-open .bottom-nav, body.kb-open .mobile-bottom-nav, body.kb-open nav.bottom-nav { display: none !important; } }';
+    document.head.appendChild(st);
+    var hideTimer = null;
+    chatInput.addEventListener('focus', function () {
+      clearTimeout(hideTimer);
+      document.body.classList.add('kb-open');
+      setTimeout(function () {
+        try { chatInput.scrollIntoView({ block: 'end', behavior: 'auto' }); } catch (e) { /* ignore */ }
+      }, 350);
+    });
+    chatInput.addEventListener('blur', function () {
+      hideTimer = setTimeout(function () { document.body.classList.remove('kb-open'); }, 250);
+    });
   })();
 
   /* ---------- start ---------- */
