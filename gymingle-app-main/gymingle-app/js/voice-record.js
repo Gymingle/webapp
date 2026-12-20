@@ -2,7 +2,8 @@
    GYMINGLE - voice-record.js  (voice messages, WhatsApp style)
    - Mic button: click to start recording
    - While recording, the input bar is replaced by a recording bar:
-     trash (discard), red dot + timer, moving waveform, pause / resume, send
+     trash (discard), red dot + timer, live waveform, pause / resume, send
+   - The waveform follows the real microphone level (AnalyserNode), smoothed
    - Trash discards the recording without uploading
    - Sent voice notes show as a bubble: play / pause, waveform with progress,
      duration and time. Only one voice note plays at a time.
@@ -15,10 +16,12 @@
 
   var MAX_BYTES = 10 * 1024 * 1024;
   var REC_BARS = 36;
+  var BAR_MIN = 3, BAR_MAX = 26;   // px, fixed box height keeps the layout still
 
   var rec = null, recStream = null, recChunks = [], recChatId = null;
   var accMs = 0, segStart = 0, paused = false, discard = false, recDur = 0;
   var timerId = null, waveId = null;
+  var audioCtx = null, analyser = null, levelBuf = null, barLevels = [];
   var currentAudio = null, currentPlayer = null;
 
   var inputArea = document.querySelector('.chat-input-area');
@@ -39,7 +42,8 @@
     '@keyframes recBlink{50%{opacity:0.2;}}',
     '#recTime{font-size:0.95rem;font-weight:600;min-width:46px;font-variant-numeric:tabular-nums;color:var(--text-primary);}',
     '#recWave{flex:1;display:flex;align-items:center;justify-content:center;gap:2px;height:32px;min-width:0;overflow:hidden;}',
-    '#recWave span{width:3px;border-radius:2px;background:var(--text-muted);height:6px;transition:height 0.12s;}',
+    '#recWave span{width:3px;border-radius:2px;background:var(--text-muted);height:3px;transition:height 0.1s linear;flex-shrink:0;}',
+    '#recWave span.live{background:var(--accent);}',
     '.vm-player{display:flex;align-items:center;gap:8px;min-width:220px;max-width:280px;}',
     '.vm-play{background:var(--accent);color:#fff;border:none;width:36px;height:36px;border-radius:50%;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}',
     '.vm-wave{flex:1;display:flex;align-items:center;gap:2px;height:30px;min-width:0;}',
@@ -76,6 +80,7 @@
   var recWave = document.getElementById('recWave');
   for (var i = 0; i < REC_BARS; i++) {
     recWave.appendChild(document.createElement('span'));
+    barLevels.push(0);
   }
   var recTime = document.getElementById('recTime');
   var recDot = document.getElementById('recDot');
@@ -100,7 +105,7 @@
   function toastMsg(msg, type) {
     try { showToast(msg, type || 'success'); } catch (e) { console.log(msg); }
   }
-  // Deterministic waveform heights (percent) from a seed, so each voice note looks the same on every render
+  // Deterministic waveform heights from a seed, so each voice note looks the same on every render
   function seedBars(seed, n) {
     var h = 2166136261;
     for (var c = 0; c < seed.length; c++) {
@@ -115,6 +120,40 @@
     return out;
   }
 
+  /* ---------- live microphone level ---------- */
+  function startAnalyser(stream) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      var src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.6;
+      src.connect(analyser);
+      levelBuf = new Uint8Array(analyser.fftSize);
+    } catch (e) {
+      analyser = null;   // no analyser: the bars simply stay low
+    }
+  }
+  function stopAnalyser() {
+    try { if (audioCtx) audioCtx.close(); } catch (e) { /* ignore */ }
+    audioCtx = null;
+    analyser = null;
+    levelBuf = null;
+  }
+  // Volume of the mic right now, 0..1 (RMS of the time-domain samples)
+  function micLevel() {
+    if (!analyser || !levelBuf) return 0;
+    analyser.getByteTimeDomainData(levelBuf);
+    var sum = 0;
+    for (var k = 0; k < levelBuf.length; k++) {
+      var v = (levelBuf[k] - 128) / 128;
+      sum += v * v;
+    }
+    var rms = Math.sqrt(sum / levelBuf.length);
+    return Math.min(1, rms * 4);   // boost quiet speech a little
+  }
+
   /* ---------- recording UI ---------- */
   function showRecBar(on) {
     recBar.classList.toggle('active', on);
@@ -123,11 +162,25 @@
   function updateTime() {
     recTime.textContent = fmtSec(elapsedSec());
   }
+  // Bars follow the voice: louder = taller, each bar moves toward its target smoothly
   function animateWave() {
     if (paused) return;
     var spans = recWave.querySelectorAll('span');
+    var level = micLevel();
     for (var k = 0; k < spans.length; k++) {
-      spans[k].style.height = (4 + Math.random() * 24) + 'px';
+      var target = level * (0.35 + 0.65 * Math.random());   // small natural variation between bars
+      barLevels[k] = barLevels[k] * 0.55 + target * 0.45;    // smoothing: no sudden jumps
+      var px = BAR_MIN + Math.round(barLevels[k] * (BAR_MAX - BAR_MIN));
+      spans[k].style.height = px + 'px';
+      spans[k].classList.toggle('live', px > BAR_MIN + 2);
+    }
+  }
+  function resetWave() {
+    barLevels = barLevels.map(function () { return 0; });
+    var spans = recWave.querySelectorAll('span');
+    for (var k = 0; k < spans.length; k++) {
+      spans[k].style.height = BAR_MIN + 'px';
+      spans[k].classList.remove('live');
     }
   }
   function resetMicBtn() {
@@ -150,6 +203,7 @@
       recPauseBtn.innerHTML = '<i class="fas fa-play"></i>';
       recPauseBtn.setAttribute('aria-label', 'Resume recording');
       recDot.style.animationPlayState = 'paused';
+      resetWave();
     } else {
       rec.resume();
       segStart = Date.now();
@@ -168,6 +222,7 @@
     clearTimers();
     showRecBar(false);
     resetMicBtn();
+    resetWave();
     rec.stop();
   }
 
@@ -197,18 +252,20 @@
     rec.start(250);
     segStart = Date.now();
 
+    startAnalyser(recStream);
     recPauseBtn.innerHTML = '<i class="fas fa-pause"></i>';
     recDot.style.animationPlayState = 'running';
     micBtn.classList.add('recording');
     showRecBar(true);
     updateTime();
     timerId = setInterval(updateTime, 250);
-    waveId = setInterval(animateWave, 140);
+    waveId = setInterval(animateWave, 90);
   }
 
   async function onRecStop() {
     var mime = (rec && rec.mimeType) || 'audio/webm';
     if (recStream) { recStream.getTracks().forEach(function (t) { t.stop(); }); recStream = null; }
+    stopAnalyser();
     var chunks = recChunks;
     recChunks = [];
     var chatId = recChatId;
