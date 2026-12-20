@@ -51,7 +51,9 @@
     '.vm-wave span.played{background:var(--accent);opacity:1;}',
     '.vm-time{font-size:0.7rem;color:var(--text-secondary);min-width:34px;text-align:right;font-variant-numeric:tabular-nums;}',
     '.vm-foot{display:flex;justify-content:flex-end;align-items:center;gap:4px;font-size:0.62rem;color:var(--text-muted);margin-top:4px;}',
-    '.msg-wrapper.received .vm-foot{justify-content:flex-start;}'
+    '.msg-wrapper.received .vm-foot{justify-content:flex-start;}',
+    '@media (max-width: 768px){ body.rec-on .bottom-nav, body.rec-on .mobile-bottom-nav, body.rec-on nav.bottom-nav { display: none !important; } }',
+    '#recBar{position:relative;z-index:5;}'
   ].join('\n');
   document.head.appendChild(style);
 
@@ -157,7 +159,12 @@
   /* ---------- recording UI ---------- */
   function showRecBar(on) {
     recBar.classList.toggle('active', on);
+    document.body.classList.toggle('rec-on', on);
     inputArea.style.display = on ? 'none' : '';
+    if (!on) {
+      var box = inputArea.querySelector('textarea, input[type="text"], input:not([type])');
+      if (box) setTimeout(function () { try { box.focus(); } catch (e) { /* ignore */ } }, 150);
+    }
   }
   function updateTime() {
     recTime.textContent = fmtSec(elapsedSec());
@@ -310,6 +317,8 @@
     renderChats();
   }
 
+  micBtn.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+  micBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
   micBtn.addEventListener('click', function () {
     if (rec && rec.state !== 'inactive') finishRecording(true);
     else startRec();
