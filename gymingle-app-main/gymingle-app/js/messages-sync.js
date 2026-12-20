@@ -844,11 +844,66 @@
     });
   }
 
+  /* ---------- upload progress (real percent) ---------- */
+  var progEl = null;
+  function showUpload(label, pct) {
+    if (!progEl) {
+      progEl = document.createElement('div');
+      progEl.id = 'gmUpProg';
+      progEl.style.cssText = 'position:fixed;left:12px;right:12px;bottom:78px;z-index:3000;background:var(--bg-card);' +
+        'border:1px solid var(--border-color);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow-lg);' +
+        'font-size:0.85rem;color:var(--text-primary);max-width:520px;margin:0 auto;';
+      document.body.appendChild(progEl);
+    }
+    var p = Math.max(0, Math.min(100, pct | 0));
+    progEl.innerHTML = '<div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span>' +
+      String(label).replace(/[<>&]/g, '') + '</span><b>' + p + '%</b></div>' +
+      '<div style="height:6px;border-radius:4px;background:var(--bg-input);overflow:hidden;">' +
+      '<div style="height:100%;width:' + p + '%;background:var(--accent);transition:width .15s linear;"></div></div>';
+  }
+  function hideUpload() {
+    if (progEl) { progEl.remove(); progEl = null; }
+  }
+  window.gmShowUpload = showUpload;
+  window.gmHideUpload = hideUpload;
+
+  // Upload with progress. Same result shape as the Supabase storage upload: { data, error }
+  window.gmUploadFile = function (bucket, path, file, contentType, onProgress) {
+    return new Promise(function (resolve) {
+      try {
+        sb.auth.getSession().then(function (s) {
+          var token = s.data && s.data.session ? s.data.session.access_token : '';
+          var url = sb.supabaseUrl + '/storage/v1/object/' + bucket + '/' +
+            path.split('/').map(encodeURIComponent).join('/');
+          var xhr = new XMLHttpRequest();
+          xhr.open('POST', url, true);
+          xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+          xhr.setRequestHeader('apikey', sb.supabaseKey);
+          xhr.setRequestHeader('x-upsert', 'false');
+          xhr.setRequestHeader('Cache-Control', 'max-age=3600');
+          xhr.setRequestHeader('Content-Type', contentType || 'application/octet-stream');
+          xhr.upload.onprogress = function (e) {
+            if (e.lengthComputable && onProgress) onProgress(Math.round(e.loaded / e.total * 100));
+          };
+          xhr.onload = function () {
+            if (xhr.status >= 200 && xhr.status < 300) resolve({ data: { path: path }, error: null });
+            else resolve({ error: { statusCode: xhr.status, message: xhr.responseText || 'Upload failed' } });
+          };
+          xhr.onerror = function () { resolve({ error: { message: 'Network error' } }); };
+          xhr.send(file);
+        }).catch(function (e) { resolve({ error: { message: (e && e.message) || 'Upload failed' } }); });
+      } catch (e) {
+        resolve({ error: { message: (e && e.message) || 'Upload failed' } });
+      }
+    });
+  };
+
   // Uploads the file, then saves the message with the optional caption. Returns true on success.
   async function sendAttachment(file, chatId, kind, caption, duration) {
     if (!sb || !me) return false;
     var path = me.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '.' + storageExt(file, kind);
-    toast('Sending...');
+    var sendingLabel = kind === 'video' ? 'Sending video' : (kind === 'voice' ? 'Sending voice message' : (kind === 'image' ? 'Sending photo' : 'Sending file'));
+    showUpload(sendingLabel, 0);
     // Retry only on network errors (no HTTP status). Each attempt uses a new path so a
     // half-finished earlier upload can never cause a "file already exists" error.
     var up = null;
@@ -856,7 +911,7 @@
       if (attempt > 1) {
         path = me.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '.' + storageExt(file, kind);
       }
-      up = await sb.storage.from(ATTACH_BUCKET).upload(path, file, { contentType: contentTypeOf(file), cacheControl: '3600' });
+      up = await window.gmUploadFile(ATTACH_BUCKET, path, file, contentTypeOf(file), function (p) { showUpload(sendingLabel, p); });
       if (!up.error || up.error.statusCode || up.error.status) break;
       console.warn('upload attempt ' + attempt + ' failed (network):', up.error);
       if (attempt < 3) {
@@ -864,6 +919,7 @@
         await new Promise(function (resolve) { setTimeout(resolve, 1500 * attempt); });
       }
     }
+    hideUpload();
     if (up.error) {
       // Show the real reason so the cause is visible (size, permission, or type)
       var code = up.error.statusCode || up.error.status || '';

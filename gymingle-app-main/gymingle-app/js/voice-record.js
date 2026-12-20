@@ -293,8 +293,11 @@
     var ext = type.indexOf('mp4') !== -1 ? 'm4a' : (type.indexOf('ogg') !== -1 ? 'ogg' : 'webm');
     var path = user.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) + '.' + ext;
 
-    toastMsg('Sending voice message...');
-    var up = await client.storage.from('chat-attachments').upload(path, blob, { contentType: type, cacheControl: '3600' });
+    window.gmShowUpload('Sending voice message', 0);
+    var up = await window.gmUploadFile('chat-attachments', path, blob, type, function (p) {
+      window.gmShowUpload('Sending voice message', p);
+    });
+    window.gmHideUpload();
     if (up.error) {
       console.error('voice upload failed', up.error);
       toastMsg('Could not upload the voice message.', 'error');
@@ -378,7 +381,7 @@
       var wrap = chatMessages.querySelector('.msg-wrapper[data-msg-id="' + m.id + '"]');
       if (!wrap) return;
       var bubble = wrap.querySelector('.chat-message');
-      if (!bubble) return;
+      if (!bubble || bubble.querySelector('.vm-player')) return;
 
       var isSent = wrap.classList.contains('sent');
       var bars = seedBars(String(m.id), 30).map(function (v) {
@@ -405,6 +408,12 @@
     var player = btn.closest('.vm-player');
     if (player) togglePlay(player);
   });
+
+  // Whenever the message list changes, turn any new voice bubble into the custom player
+  new MutationObserver(function () {
+    var chat = chats.find(function (c) { return c.id === currentChatId; });
+    if (chat) enhanceVoice(chat);
+  }).observe(chatMessages, { childList: true, subtree: true });
 
   // Run after messages-sync.js has rendered the chat (it wraps renderMessages too)
   var prevRender = window.renderMessages;
