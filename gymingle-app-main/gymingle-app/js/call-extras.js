@@ -21,6 +21,19 @@
   var st = document.createElement('style');
   st.textContent = [
     '#gmCxBtns{display:contents;}',
+    '#callOverlay.has-video #callVideoStage.active{position:fixed !important;inset:0 !important;width:100vw !important;height:100vh !important;max-width:none !important;margin:0 !important;border-radius:0 !important;z-index:1210;background:#000;}',
+    '#callOverlay.has-video #callVideoStage video.remote-video{width:100%;height:100%;object-fit:contain;background:#000;}',
+    '#callOverlay.has-video .call-avatar-wrap,#callOverlay.has-video .call-type-label{display:none !important;}',
+    '#callOverlay.has-video .call-top{position:fixed;top:16px;left:18px;z-index:1230;text-align:left;align-items:flex-start;}',
+    '#callOverlay.has-video .call-name{margin-top:0;font-size:1.1rem;}',
+    '#callOverlay.has-video .call-controls{position:fixed;left:0;right:0;bottom:22px;z-index:1230;}',
+    '#callOverlay.has-video #callVideoStage.active .remote-placeholder{height:100%;}',
+    '#gmSelfPreview{position:absolute;right:14px;bottom:14px;width:180px;height:240px;max-width:32vw;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.8);background:#111;z-index:1220;display:none;cursor:grab;touch-action:none;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:transform .25s ease;}',
+    '#gmSelfPreview.on{display:block;}',
+    '#gmSelfPreview.tucked{transform:translateX(calc(100% + 18px));}',
+    '#gmSelfPreview video{width:100%;height:100%;object-fit:cover;background:#111;pointer-events:none;}',
+    '#gmPipToggle{position:absolute;top:50%;left:-2px;transform:translateY(-50%);width:26px;height:44px;border:none;border-radius:0 12px 12px 0;background:rgba(0,0,0,.55);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;}',
+    '#gmSelfPreview.tucked #gmPipToggle{left:-30px;border-radius:12px 0 0 12px;}',
     '#gmShareBar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:1300;display:none;align-items:center;gap:14px;background:#fff;color:#111;border-radius:14px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);font-family:Inter,system-ui,sans-serif;font-size:.9rem;}',
     '#gmShareBar.on{display:flex;}',
     '#gmShareBar button{height:34px;padding:0 16px;border-radius:17px;border:none;background:#1a73e8;color:#fff;font-weight:700;cursor:pointer;}',
@@ -57,10 +70,13 @@
   bar.innerHTML = '<span id="gmShareText">You are sharing your screen</span><button type="button" id="gmStopShare">Stop sharing</button>';
   document.body.appendChild(bar);
 
+  // Self view: lives inside the call video stage, can be dragged and hidden with the arrow
   var preview = document.createElement('div');
   preview.id = 'gmSelfPreview';
-  preview.innerHTML = '<video autoplay muted playsinline></video>';
-  document.body.appendChild(preview);
+  preview.innerHTML = '<video autoplay muted playsinline></video><button type="button" id="gmPipToggle" aria-label="Hide my video"><i class="fas fa-chevron-right"></i></button>';
+  var stageEl = document.getElementById('callVideoStage');
+  (stageEl || document.body).appendChild(preview);
+  setupPip();
 
   function toast(m, t) { try { showToast(m, t === 'error' ? 'error' : 'success'); } catch (e) { console.log(m); } }
   function pc() { return window.gmRtc && window.gmRtc.pc; }
@@ -80,6 +96,7 @@
   function showStage() {
     var stage = document.getElementById('callVideoStage');
     if (stage) stage.classList.add('active');
+    document.getElementById('callOverlay').classList.add('has-video');
     var lbl = document.getElementById('callTypeLabel');
     if (lbl) lbl.textContent = 'Video Call';
     var camBtn = document.getElementById('callCameraBtn');
@@ -168,6 +185,40 @@
     else preview.classList.remove('on');
     sendCx('cx-share-off');
     toast('Screen sharing stopped');
+  }
+
+  // Drag the self view anywhere inside the call; the arrow tucks it to the side and back
+  function setupPip() {
+    var dragging = null;
+    preview.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('#gmPipToggle')) return;
+      var r = preview.getBoundingClientRect();
+      var parent = preview.offsetParent || document.body;
+      var pr = parent.getBoundingClientRect();
+      dragging = { dx: e.clientX - r.left, dy: e.clientY - r.top, pr: pr };
+      preview.style.right = 'auto';
+      preview.style.bottom = 'auto';
+      preview.setPointerCapture(e.pointerId);
+    });
+    preview.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var x = e.clientX - dragging.pr.left - dragging.dx;
+      var y = e.clientY - dragging.pr.top - dragging.dy;
+      var maxX = dragging.pr.width - preview.offsetWidth;
+      var maxY = dragging.pr.height - preview.offsetHeight;
+      preview.style.left = Math.max(0, Math.min(maxX, x)) + 'px';
+      preview.style.top = Math.max(0, Math.min(maxY, y)) + 'px';
+    });
+    function endDrag() { dragging = null; }
+    preview.addEventListener('pointerup', endDrag);
+    preview.addEventListener('pointercancel', endDrag);
+    preview.querySelector('#gmPipToggle').addEventListener('click', function (e) {
+      e.stopPropagation();
+      var tucked = preview.classList.toggle('tucked');
+      var i = this.querySelector('i');
+      i.className = tucked ? 'fas fa-chevron-left' : 'fas fa-chevron-right';
+      this.setAttribute('aria-label', tucked ? 'Show my video' : 'Hide my video');
+    });
   }
 
   // Messages from the other person (video on / sharing)
