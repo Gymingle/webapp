@@ -47,6 +47,8 @@
     '.pa-btn.on{color:#ed4956;}',
     '.pa-btn.rp-on{color:#31a24c;}',
     '.rp-label{padding:8px 16px 0;font-size:.78rem;color:var(--text-secondary);display:flex;align-items:center;gap:6px;}',
+    '.rp-av{position:absolute;left:12px;bottom:12px;width:46px;height:46px;border-radius:50%;border:2px solid #fff;object-fit:cover;z-index:3;}',
+    '.rp-badge{position:absolute;left:44px;bottom:10px;width:22px;height:22px;border-radius:50%;background:#8b5cf6;color:#fff;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:.6rem;z-index:4;}',
     '#paOv{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:4600;display:none;align-items:center;justify-content:center;padding:16px;}',
     '#paOv.on{display:flex;}',
     '#paBox{width:min(400px,100%);max-height:86vh;background:var(--bg-card,#1a1a1a);color:var(--text-primary,#f5f5f5);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;font-family:Inter,system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5);}',
@@ -245,7 +247,9 @@
         '<div class="post-user-info"><span class="post-username">' + esc(name) + '</span>' +
         '<span class="post-location">' + esc(post.location || '') + '</span></div>' +
       '</div>' +
-      '<div class="post-image-wrapper" style="position:relative;">' + mediaHtml(post) + '</div>' +
+      '<div class="post-image-wrapper" style="position:relative;">' + mediaHtml(post) +
+        '<img class="rp-av" src="' + esc(reposter.avatar_url || avatarFallback(reposter.username || reposter.full_name || 'user')) + '" alt="">' +
+        '<span class="rp-badge"><i class="fas fa-retweet"></i></span></div>' +
       '<div class="post-actions">' +
         '<button class="like-btn' + (myLikes[post.id] ? ' liked' : '') + '" type="button" aria-label="Like post"><i class="fas fa-heart"></i></button>' +
         '<button class="comment-btn" type="button" aria-label="Comments"><i class="fas fa-comment"></i></button>' +
@@ -253,7 +257,8 @@
       '</div>' +
       '<div class="post-likes"><span class="like-count">' + (likeCount || 0) + '</span> likes</div>' +
       '<div class="post-caption"><a class="caption-user" href="profile.html' + (author.id === me.id ? '' : '?id=' + encodeURIComponent(author.id)) + '">' + esc(name) + '</a> ' + esc(post.content || '') + '</div>' +
-      '<div class="post-time">' + esc(ago(new Date(post.created_at).getTime())) + '</div>';
+      '<div class="post-time">' + esc(ago(new Date(post.created_at).getTime())) + '</div>' +
+      '<div class="post-comment-input"><input type="text" placeholder="Add a comment..." maxlength="500" aria-label="Add a comment"><button class="post-btn" type="button">Post</button></div>';
 
     // Like: this card is not in the dashboard's own list, so it saves its own like
     var likeBtn = card.querySelector('.like-btn');
@@ -269,6 +274,23 @@
       var n = parseInt(cnt.textContent, 10) || 0;
       cnt.textContent = Math.max(0, n + (on ? -1 : 1));
     });
+    // Comment box under the repost card
+    var ci = card.querySelector('.post-comment-input input');
+    var cb = card.querySelector('.post-comment-input .post-btn');
+    async function sendComment() {
+      var t = ci.value.trim();
+      if (!t) return;
+      ci.value = '';
+      var r = await sb.from('comments').insert({ post_id: post.id, user_id: me.id, content: t });
+      if (r.error) { toast('Could not post comment', 'error'); ci.value = t; return; }
+      counts[post.id] = counts[post.id] || { comments: 0, reposts: 0, shares: 0 };
+      counts[post.id].comments++;
+      paintCounts(post.id);
+      toast('Comment posted!');
+    }
+    cb.addEventListener('click', sendComment);
+    ci.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendComment(); });
+
     // Comments: open the post viewer (it shows comments and lets you write one)
     card.querySelector('.comment-btn').addEventListener('click', function () {
       var w = card.querySelector('.post-image-wrapper');
@@ -281,7 +303,8 @@
   async function loadRepostCards() {
     var feed = document.getElementById('feedContainer');
     if (!feed) return;
-    var authors = following.concat([me.id]);
+    var authors = following.slice();
+    if (!authors.length) return;
     var r = await sb.from('reposts').select('post_id, user_id, created_at')
       .in('user_id', authors).order('created_at', { ascending: false }).limit(40);
     var rows = r.data || [];
@@ -445,8 +468,8 @@
     if (busy) { again = true; return; }
     busy = true;
     try {
-      document.querySelectorAll('#feedContainer .post-card:not([data-rp])').forEach(decorate);
-      var ids = Array.prototype.map.call(document.querySelectorAll('#feedContainer .post-card:not([data-rp])'), function (c) {
+      document.querySelectorAll('#feedContainer .post-card').forEach(decorate);
+      var ids = Array.prototype.map.call(document.querySelectorAll('#feedContainer .post-card'), function (c) {
         return c.getAttribute('data-postid');
       }).filter(function (id) { return id && !counts[id]; });
       if (ids.length) { await loadMyLikes(ids); await loadCounts(ids); }
