@@ -48,7 +48,7 @@
     if (!(await ensure())) return;
     var since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     var r = await sb.from('stories').select('id, user_id, media_url, media_type, created_at')
-      .gte('created_at', since).order('created_at', { ascending: true }).limit(400);
+      .gte('created_at', since).order('created_at', { ascending: true }).limit(2000);
     var rows = r.data || [];
     var ids = Array.from(new Set(rows.map(function (x) { return x.id; })));
     var uids = Array.from(new Set(rows.map(function (x) { return x.user_id; })));
@@ -155,13 +155,16 @@
   }
 
   /* ---------- viewer ---------- */
+  var userPaused = false, typing = false, muted = true;
+
   function css() {
     if (document.getElementById('gsStyle')) return;
     var st = document.createElement('style');
     st.id = 'gsStyle';
     st.textContent = [
-      '#gsOv{position:fixed;inset:0;background:#000;z-index:5000;display:none;flex-direction:column;color:#fff;font-family:Inter,system-ui,sans-serif;}',
+      '#gsOv{position:fixed;inset:0;background:#000;z-index:5000;display:none;align-items:center;justify-content:center;color:#fff;font-family:Inter,system-ui,sans-serif;}',
       '#gsOv.on{display:flex;}',
+      '#gsCard{position:absolute;inset:0;display:flex;flex-direction:column;background:#000;overflow:hidden;}',
       '#gsBars{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px;z-index:6;}',
       '#gsBars div{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden;}',
       '#gsBars div i{display:block;height:100%;width:0;background:#fff;}',
@@ -169,12 +172,13 @@
       '#gsTop img{width:34px;height:34px;border-radius:50%;object-fit:cover;}',
       '#gsTop .n{font-weight:700;font-size:.92rem;}',
       '#gsTop .t{font-size:.72rem;opacity:.75;}',
-      '#gsTop .x{margin-left:auto;background:none;border:none;color:#fff;font-size:1.3rem;width:40px;height:40px;cursor:pointer;}',
+      '#gsTop .x{margin-left:auto;background:none;border:none;color:#fff;font-size:1.3rem;width:38px;height:38px;cursor:pointer;}',
+      '#gsTop .x.ctl{margin-left:0;font-size:.95rem;}',
       '#gsMedia{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;}',
       '#gsMedia img,#gsMedia video{max-width:100%;max-height:100%;object-fit:contain;}',
       '#gsZoneL,#gsZoneR{position:absolute;top:70px;bottom:110px;width:40%;z-index:4;}',
       '#gsZoneL{left:0;} #gsZoneR{right:0;}',
-      '#gsFoot{padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center;z-index:6;background:linear-gradient(transparent,rgba(0,0,0,.6));}',
+      '#gsFoot{position:absolute;left:0;right:0;bottom:0;padding:10px 12px 14px;display:flex;gap:8px;align-items:center;z-index:6;background:linear-gradient(transparent,rgba(0,0,0,.6));}',
       '#gsFoot input{flex:1;height:42px;border-radius:21px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.35);color:#fff;padding:0 16px;font:inherit;outline:none;}',
       '#gsFoot input::placeholder{color:rgba(255,255,255,.7);}',
       '#gsFoot button{height:42px;border-radius:21px;border:none;background:#fff;color:#111;font-weight:700;padding:0 16px;cursor:pointer;}',
@@ -183,9 +187,28 @@
       '#gsViews.on{display:block;}',
       '#gsViews .r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2a2a2a;}',
       '#gsViews .r img{width:34px;height:34px;border-radius:50%;object-fit:cover;}',
-      '#gsViews h4{margin-bottom:8px;font-size:.95rem;}'
+      '#gsViews h4{margin-bottom:8px;font-size:.95rem;cursor:pointer;}',
+      '.gs-nav{display:none;}',
+      '.gs-side{display:none;}',
+      '@media (min-width:769px){',
+      '  #gsOv{background:rgba(12,12,12,.97);gap:18px;}',
+      '  #gsCard{position:relative;inset:auto;width:min(400px,92vw);height:min(88vh,740px);border-radius:14px;}',
+      '  #gsCard #gsMedia img,#gsCard #gsMedia video{width:100%;height:100%;object-fit:contain;background:#000;}',
+      '  .gs-nav{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.14);color:#fff;font-size:1.4rem;cursor:pointer;flex-shrink:0;}',
+      '  .gs-side{display:flex;align-items:center;justify-content:center;width:190px;flex-shrink:0;}',
+      '  .gs-thumb{position:relative;width:150px;height:260px;border-radius:14px;overflow:hidden;cursor:pointer;background:#222;opacity:.55;transition:opacity .2s;}',
+      '  .gs-thumb:hover{opacity:.85;}',
+      '  .gs-thumb img,.gs-thumb video{width:100%;height:100%;object-fit:cover;display:block;}',
+      '  .gs-thumb .av{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;border:3px solid #fff;object-fit:cover;}',
+      '  .gs-thumb .lbl{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:.8rem;color:#fff;font-weight:600;text-shadow:0 1px 3px #000;}',
+      '}',
+      '@media (max-width:768px){ .gs-nav,.gs-side{display:none !important;} }'
     ].join('');
     document.head.appendChild(st);
+  }
+
+  function allGroups() {
+    return (cache.mine ? [cache.mine] : []).concat(cache.others);
   }
 
   function ensureOv() {
@@ -194,19 +217,31 @@
     ov = document.createElement('div');
     ov.id = 'gsOv';
     ov.innerHTML =
-      '<div id="gsBars"></div>' +
-      '<div id="gsTop"><img id="gsAv" alt=""><div><div class="n" id="gsName"></div><div class="t" id="gsTime"></div></div>' +
-        '<button class="x" id="gsClose" aria-label="Close story">&times;</button></div>' +
-      '<div id="gsMedia"></div>' +
-      '<div id="gsZoneL"></div><div id="gsZoneR"></div>' +
-      '<div id="gsViews"></div>' +
-      '<div id="gsFoot"></div>';
+      '<button class="gs-nav" id="gsNavL" aria-label="Previous person">&#8249;</button>' +
+      '<div class="gs-side" id="gsSideL"></div>' +
+      '<div id="gsCard">' +
+        '<div id="gsBars"></div>' +
+        '<div id="gsTop"><img id="gsAv" alt=""><div><div class="n" id="gsName"></div><div class="t" id="gsTime"></div></div>' +
+          '<button class="x ctl" id="gsMute" aria-label="Sound" style="display:none;">&#128263;</button>' +
+          '<button class="x ctl" id="gsPause" aria-label="Pause">&#10074;&#10074;</button>' +
+          '<button class="x" id="gsClose" aria-label="Close story">&times;</button></div>' +
+        '<div id="gsMedia"></div>' +
+        '<div id="gsZoneL"></div><div id="gsZoneR"></div>' +
+        '<div id="gsViews"></div>' +
+        '<div id="gsFoot"></div>' +
+      '</div>' +
+      '<div class="gs-side" id="gsSideR"></div>' +
+      '<button class="gs-nav" id="gsNavR" aria-label="Next person">&#8250;</button>';
     document.body.appendChild(ov);
     ov.querySelector('#gsClose').addEventListener('click', closeViewer);
     ov.querySelector('#gsZoneL').addEventListener('click', function () { step(-1); });
     ov.querySelector('#gsZoneR').addEventListener('click', function () { step(1); });
+    ov.querySelector('#gsNavL').addEventListener('click', function () { gotoGroup(-1); });
+    ov.querySelector('#gsNavR').addEventListener('click', function () { gotoGroup(1); });
+    ov.querySelector('#gsPause').addEventListener('click', togglePause);
+    ov.querySelector('#gsMute').addEventListener('click', toggleMute);
     document.addEventListener('keydown', function (e) {
-      if (!ov.classList.contains('on')) return;
+      if (!ov.classList.contains('on') || typing) return;
       if (e.key === 'Escape') closeViewer();
       if (e.key === 'ArrowRight') step(1);
       if (e.key === 'ArrowLeft') step(-1);
@@ -224,19 +259,32 @@
   function closeViewer() {
     if (!ov) return;
     clearTimeout(timer);
+    clearInterval(timer);
     var v = ov.querySelector('video');
     if (v) v.pause();
     ov.classList.remove('on');
     ov.querySelector('#gsViews').classList.remove('on');
+    typing = false;
+    userPaused = false;
     cur = null;
     window.dispatchEvent(new Event('gm-stories-changed'));
   }
 
+  // Next / previous person (their stories in order)
+  function gotoGroup(d) {
+    var list = allGroups();
+    var i = list.indexOf(cur);
+    var j = i + d;
+    if (j < 0 || j >= list.length) { if (d > 0) closeViewer(); return; }
+    openGroup(list[j]);
+  }
+
+  // Next / previous story. At the end of a person's stories, go to the next person.
   function step(d) {
     if (!cur) return;
     idx += d;
-    if (idx < 0) idx = 0;
-    if (idx >= cur.stories.length) { closeViewer(); return; }
+    if (idx < 0) { idx = 0; gotoGroup(-1); return; }
+    if (idx >= cur.stories.length) { gotoGroup(1); return; }
     show();
   }
 
@@ -248,6 +296,47 @@
     }).join('');
   }
 
+  function renderSides() {
+    var list = allGroups();
+    var i = list.indexOf(cur);
+    var L = ov.querySelector('#gsSideL');
+    var R = ov.querySelector('#gsSideR');
+    function thumb(g) {
+      var s = g.stories[0];
+      var media = s.media_type === 'video'
+        ? '<video src="' + esc(s.media_url) + '#t=0.1" muted preload="metadata"></video>'
+        : '<img src="' + esc(s.media_url) + '" alt="">';
+      return '<div class="gs-thumb">' + media + '<img class="av" src="' + esc(g.avatar) + '" alt=""><span class="lbl">' + esc(g.name) + '</span></div>';
+    }
+    L.innerHTML = i > 0 ? thumb(list[i - 1]) : '';
+    R.innerHTML = (i >= 0 && i < list.length - 1) ? thumb(list[i + 1]) : '';
+    var lt = L.querySelector('.gs-thumb');
+    if (lt) lt.addEventListener('click', function () { gotoGroup(-1); });
+    var rt = R.querySelector('.gs-thumb');
+    if (rt) rt.addEventListener('click', function () { gotoGroup(1); });
+    ov.querySelector('#gsNavL').style.visibility = i > 0 ? 'visible' : 'hidden';
+    ov.querySelector('#gsNavR').style.visibility = (i >= 0 && i < list.length - 1) ? 'visible' : 'hidden';
+  }
+
+  function updatePauseBtn() {
+    ov.querySelector('#gsPause').innerHTML = userPaused ? '&#9654;' : '&#10074;&#10074;';
+  }
+  function updateMuteBtn() {
+    ov.querySelector('#gsMute').innerHTML = muted ? '&#128263;' : '&#128266;';
+  }
+  function togglePause() {
+    userPaused = !userPaused;
+    var v = ov.querySelector('video');
+    if (v) { if (userPaused) v.pause(); else v.play().catch(function () {}); }
+    updatePauseBtn();
+  }
+  function toggleMute() {
+    muted = !muted;
+    var v = ov.querySelector('video');
+    if (v) v.muted = muted;
+    updateMuteBtn();
+  }
+
   async function markSeen(story) {
     if (!story || story.user_id === me.id) return;
     try { await sb.from('story_views').insert({ story_id: story.id, viewer_id: me.id }); } catch (e) { /* already viewed */ }
@@ -257,30 +346,42 @@
     var s = cur.stories[idx];
     if (!s) return;
     clearTimeout(timer);
+    clearInterval(timer);
     elapsed = 0;
-    paused = false;
+    userPaused = false;
     ov.querySelector('#gsAv').src = cur.avatar;
     ov.querySelector('#gsName').textContent = cur.name;
     ov.querySelector('#gsTime').textContent = ago(new Date(s.created_at).getTime());
     ov.querySelector('#gsViews').classList.remove('on');
+    typing = false;
     setBars();
+    renderSides();
     var media = ov.querySelector('#gsMedia');
     media.innerHTML = s.media_type === 'video'
       ? '<video src="' + esc(s.media_url) + '" autoplay playsinline></video>'
       : '<img src="' + esc(s.media_url) + '" alt="Story">';
     var v = media.querySelector('video');
+    ov.querySelector('#gsMute').style.display = v ? '' : 'none';
     if (v) {
+      v.muted = muted;
       v.addEventListener('ended', function () { step(1); });
+      v.addEventListener('timeupdate', function () {
+        var bar = ov.querySelector('#gsBars > div:nth-child(' + (idx + 1) + ') i');
+        if (bar && v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%';
+      });
+      v.play().catch(function () {});
     } else {
       lastTick = Date.now();
       timer = setInterval(tick, 50);
     }
+    updatePauseBtn();
+    updateMuteBtn();
     markSeen(s);
     renderFoot(s);
   }
 
   function tick() {
-    if (paused) { lastTick = Date.now(); return; }
+    if (userPaused || typing) { lastTick = Date.now(); return; }
     var now = Date.now();
     elapsed += now - lastTick;
     lastTick = now;
@@ -300,17 +401,22 @@
     foot.innerHTML = '<input id="gsReply" type="text" maxlength="300" placeholder="Reply to ' + esc(cur.name) + '...">' +
       '<button type="button" id="gsSend">Send</button>';
     var input = foot.querySelector('#gsReply');
-    input.addEventListener('focus', function () { paused = true; });
-    input.addEventListener('blur', function () { paused = false; lastTick = Date.now(); });
+    input.addEventListener('focus', function () { typing = true; });
+    input.addEventListener('blur', function () { typing = false; lastTick = Date.now(); });
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendReply(s); });
     foot.querySelector('#gsSend').addEventListener('click', function () { sendReply(s); });
   }
 
   async function showViewers(s) {
     var box = ov.querySelector('#gsViews');
-    box.innerHTML = '<h4>Viewers</h4><div>Loading...</div>';
+    box.innerHTML = '<h4>Viewers (tap to close)</h4><div>Loading...</div>';
     box.classList.add('on');
-    paused = true;
+    typing = true;
+    box.querySelector('h4').addEventListener('click', function () {
+      box.classList.remove('on');
+      typing = false;
+      lastTick = Date.now();
+    });
     var v = await sb.from('story_views').select('viewer_id, created_at').eq('story_id', s.id).order('created_at', { ascending: false });
     var rows = v.data || [];
     var ids = rows.map(function (x) { return x.viewer_id; });
@@ -319,13 +425,15 @@
       var p = await sb.from('profiles').select('id, username, full_name, avatar_url').in('id', ids);
       (p.data || []).forEach(function (x) { prof[x.id] = x; });
     }
-    if (!rows.length) { box.innerHTML = '<h4>Viewers</h4><div style="opacity:.7">No one has viewed this yet.</div>'; return; }
-    box.innerHTML = '<h4>' + rows.length + ' viewer' + (rows.length === 1 ? '' : 's') + '</h4>' + rows.map(function (x) {
+    var head = '<h4>' + (rows.length ? rows.length + ' viewer' + (rows.length === 1 ? '' : 's') : 'Viewers') + ' (tap to close)</h4>';
+    if (!rows.length) { box.innerHTML = head + '<div style="opacity:.7">No one has viewed this yet.</div>'; box.querySelector('h4').addEventListener('click', function () { box.classList.remove('on'); typing = false; }); return; }
+    box.innerHTML = head + rows.map(function (x) {
       var pr = prof[x.viewer_id] || {};
       var n = pr.username || pr.full_name || 'user';
       return '<div class="r"><img src="' + esc(pr.avatar_url || avatarFallback(n)) + '" alt=""><div style="flex:1;"><div>' + esc(n) +
         '</div><div style="font-size:.72rem;opacity:.6;">' + ago(new Date(x.created_at).getTime()) + '</div></div></div>';
     }).join('');
+    box.querySelector('h4').addEventListener('click', function () { box.classList.remove('on'); typing = false; });
   }
 
   // Reply goes to the owner's inbox as a normal message (they get the notification too)
@@ -340,8 +448,6 @@
     });
     if (r.error) { toast('Could not send. Try again.', 'error'); return; }
     toast('Reply sent to ' + cur.name);
-    paused = false;
-    lastTick = Date.now();
   }
 
   window.GymStories = { render: render, loadGroups: loadGroups, openGroup: openGroup };
