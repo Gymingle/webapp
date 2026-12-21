@@ -88,32 +88,10 @@
 
   async function loadStories(myAvatar) {
     var box = document.getElementById('gmStories');
-    if (!box) return;
-    var ids = [];
-    var people = [];
-    try {
-      var r = await sb.from('profiles').select('id, username, full_name, avatar_url')
-        .neq('id', me.id).eq('profile_complete', true).order('created_at', { ascending: false }).limit(12);
-      people = r.data || [];
-    } catch (e) { people = []; }
-    var html =
-      '<button type="button" class="gm-story" onclick="window.location.href=\'create.html\'">' +
-        '<div class="gm-ring plain" style="background:var(--border-color);">' +
-          '<img src="' + esc(myAvatar) + '" alt="Your story">' +
-          '<span class="gm-plus"><i class="fas fa-plus"></i></span>' +
-        '</div>' +
-        '<span class="gm-name">Your story</span>' +
-      '</button>';
-    people.forEach(function (p) {
-      var name = p.username || p.full_name || 'user';
-      html +=
-        '<a class="gm-story" href="profile.html?id=' + encodeURIComponent(p.id) + '">' +
-          '<div class="gm-ring"><img src="' + esc(p.avatar_url || avatar(name)) + '" alt="' + esc(name) + '"></div>' +
-          '<span class="gm-name">' + esc(name) + '</span>' +
-        '</a>';
-    });
-    box.innerHTML = html;
+    if (!box || !window.GymStories) return;
+    window.GymStories.render(box, myAvatar);
   }
+  window.addEventListener('gm-stories-changed', function () { loadStories(window.__gmMyAvatar || ''); });
 
   async function refreshHeartDot() {
     var dot = document.getElementById('gmHeartDot');
@@ -133,6 +111,7 @@
     if (!me) return;
     var pr = await sb.from('profiles').select('avatar_url, username').eq('id', me.id).maybeSingle();
     var myAvatar = (pr.data && pr.data.avatar_url) || avatar((pr.data && pr.data.username) || 'You');
+    window.__gmMyAvatar = myAvatar;
     buildTopbar(myAvatar);
     buildBottom(myAvatar);
     ensureStories();

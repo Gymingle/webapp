@@ -70,7 +70,7 @@
       ss.src = 'js/sounds.js';
       document.body.appendChild(ss);
     }
-    ['js/ui-polish.js', 'js/msg-badge.js', 'js/quick-post.js', 'js/home-mobile.js'].forEach(function (src) {
+    ['js/ui-polish.js', 'js/msg-badge.js', 'js/quick-post.js', 'js/stories.js', 'js/home-mobile.js'].forEach(function (src) {
       var id = 'gm-' + src.replace(/[^a-z]/g, '');
       if (document.getElementById(id)) return;
       var sc = document.createElement('script');
