@@ -2812,6 +2812,18 @@
   var rtcPendingIce = [], rtcOut = {}, rtcInbox = null, rtcRemote = null;
   var rtcIsCaller = false, rtcRetried = false;
 
+  // Bridge for call-extras.js (switch to video and screen share use the live connection)
+  window.gmRtc = {
+    get pc() { return rtcPC; },
+    get id() { return rtcId; },
+    get peer() { return rtcPeer; },
+    get kind() { return rtcKind; },
+    setKind: function (k) { rtcKind = k; },
+    get stream() { return activeCallStream; },
+    send: rtcSend,
+    attachRemote: attachRemote
+  };
+
   function rtcNewId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
 
   function peerLine(uid) {
@@ -2950,6 +2962,7 @@
 
   async function handleRtcSignal(p) {
     if (!p || !me) return;
+    if (window.gmRtcHook && window.gmRtcHook(p)) return;
     if (String(p.t || '').charAt(0) === 'g') return handleGroupSignal(p);
     if (gcall && p.callId === gcall.id && p.t === 'decline') { toast('Someone declined the call'); return; }
     if (p.t === 'invite') {
