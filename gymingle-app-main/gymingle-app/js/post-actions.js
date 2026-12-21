@@ -1,9 +1,11 @@
 /* =============================================
    GYMINGLE — post-actions.js  (Home feed)
    Instagram-style action row under every post:
-   - Like, Comment, Repost, Share icons, each with its count
-   - Repost / "Add to story": the post becomes your story (with the post's caption)
-   - Share: send the post to followers (their inbox) or copy the link
+   - Like, Comment, Repost, Share, each with its count
+   - Repost (Instagram style): the post shows in your feed and on your profile
+     with "X reposted" and the original author's name. Not a story, does not expire.
+     You cannot repost your own post. Tap again to undo.
+   - Share: send the post to followers (their inbox), add it to your story, or copy the link
    Works on phones and laptops. Loaded by auth-guard.js (Home only).
    ============================================= */
 (function () {
@@ -12,8 +14,11 @@
   window.__gmPostActions = true;
   if (!/\/dashboard(\.html)?$/i.test(window.location.pathname)) return;
 
-  var sb = null, me = null;
-  var counts = {};           // post_id -> { comments, reposts, shares }
+  var sb = null, me = null, following = [];
+  var counts = {};            // post_id -> { comments, reposts, shares }
+  var myLikes = {};           // post_id -> true
+  var myReposts = {};         // post_id -> true
+  var busy = false, again = false;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -23,14 +28,25 @@
     var l = (String(name || 'G').trim().charAt(0) || 'G').toUpperCase().replace(/[&<>"']/g, 'G');
     return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#F6B16E"/><text x="32" y="42" font-family="Arial,sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#262626">' + l + '</text></svg>');
   }
+  function ago(ts) {
+    var s = Math.max(1, Math.floor((Date.now() - ts) / 1000));
+    if (s < 60) return 'just now';
+    var m = Math.floor(s / 60); if (m < 60) return m + 'm ago';
+    var h = Math.floor(m / 60); if (h < 24) return h + 'h ago';
+    var d = Math.floor(h / 24); if (d < 7) return d + 'd ago';
+    return new Date(ts).toLocaleDateString();
+  }
 
   var st = document.createElement('style');
   st.textContent = [
     '.pa-left{display:flex;align-items:center;gap:4px;flex-wrap:wrap;}',
     '.pa-item{display:inline-flex;align-items:center;gap:6px;}',
     '.pa-n{font-size:.9rem;font-weight:600;color:var(--text-primary);min-width:8px;}',
-    '.pa-share-btn{background:none;border:none;color:var(--text-primary);font-size:1.35rem;padding:6px;cursor:pointer;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;}',
-    '.pa-share-btn:hover{background:var(--accent-light);}',
+    '.pa-btn{background:none;border:none;color:var(--text-primary);font-size:1.35rem;padding:6px;cursor:pointer;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;}',
+    '.pa-btn:hover{background:var(--accent-light);}',
+    '.pa-btn.on{color:#ed4956;}',
+    '.pa-btn.rp-on{color:#31a24c;}',
+    '.rp-label{padding:8px 16px 0;font-size:.78rem;color:var(--text-secondary);display:flex;align-items:center;gap:6px;}',
     '#paOv{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:4600;display:none;align-items:center;justify-content:center;padding:16px;}',
     '#paOv.on{display:flex;}',
     '#paBox{width:min(400px,100%);max-height:86vh;background:var(--bg-card,#1a1a1a);color:var(--text-primary,#f5f5f5);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;font-family:Inter,system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5);}',
@@ -51,31 +67,51 @@
   ].join('');
   document.head.appendChild(st);
 
-  /* ---------- counts ---------- */
+  /* ---------- data ---------- */
+  async function loadFollowing() {
+    var f = await sb.from('follows').select('following_id').eq('follower_id', me.id);
+    following = (f.data || []).map(function (x) { return x.following_id; });
+  }
+
+  async function loadMyReposts() {
+    var r = await sb.from('reposts').select('post_id').eq('user_id', me.id);
+    myReposts = {};
+    (r.data || []).forEach(function (x) { myReposts[x.post_id] = true; });
+  }
+
+  async function loadMyLikes(ids) {
+    if (!ids.length) return;
+    var l = await sb.from('likes').select('post_id').eq('user_id', me.id).in('post_id', ids);
+    (l.data || []).forEach(function (x) { myLikes[x.post_id] = true; });
+  }
+
   async function loadCounts(ids) {
     if (!ids.length) return;
     var cm = await sb.from('comments').select('post_id').in('post_id', ids);
-    var sh = await sb.from('post_shares').select('post_id, kind').in('post_id', ids);
-    ids.forEach(function (id) { counts[id] = { comments: 0, reposts: 0, shares: 0 }; });
+    var rp = await sb.from('reposts').select('post_id').in('post_id', ids);
+    var sh = await sb.from('post_shares').select('post_id, kind').in('post_id', ids).eq('kind', 'message');
+    var lk = await sb.from('likes').select('post_id').in('post_id', ids);
+    ids.forEach(function (id) { counts[id] = { comments: 0, reposts: 0, shares: 0, likes: 0 }; });
     (cm.data || []).forEach(function (r) { if (counts[r.post_id]) counts[r.post_id].comments++; });
-    (sh.data || []).forEach(function (r) {
-      if (!counts[r.post_id]) return;
-      if (r.kind === 'story') counts[r.post_id].reposts++; else counts[r.post_id].shares++;
-    });
+    (rp.data || []).forEach(function (r) { if (counts[r.post_id]) counts[r.post_id].reposts++; });
+    (sh.data || []).forEach(function (r) { if (counts[r.post_id]) counts[r.post_id].shares++; });
+    (lk.data || []).forEach(function (r) { if (counts[r.post_id]) counts[r.post_id].likes++; });
     ids.forEach(paintCounts);
   }
 
   function paintCounts(id) {
     var c = counts[id] || { comments: 0, reposts: 0, shares: 0 };
-    var card = document.querySelector('.post-card[data-postid="' + id + '"]');
-    if (!card) return;
-    var cEl = card.querySelector('.pa-comments'), rEl = card.querySelector('.pa-reposts'), sEl = card.querySelector('.pa-shares');
-    if (cEl) cEl.textContent = c.comments;
-    if (rEl) rEl.textContent = c.reposts;
-    if (sEl) sEl.textContent = c.shares;
+    document.querySelectorAll('.post-card[data-postid="' + id + '"]').forEach(function (card) {
+      var cEl = card.querySelector('.pa-comments'), rEl = card.querySelector('.pa-reposts'), sEl = card.querySelector('.pa-shares');
+      if (cEl) cEl.textContent = c.comments;
+      if (rEl) rEl.textContent = c.reposts;
+      if (sEl) sEl.textContent = c.shares;
+      var rBtn = card.querySelector('.pa-repost-btn');
+      if (rBtn) rBtn.classList.toggle('rp-on', !!myReposts[id]);
+    });
   }
 
-  /* ---------- decorate each post's action row ---------- */
+  /* ---------- decorate a post's action row ---------- */
   function decorate(card) {
     var actions = card.querySelector('.post-actions');
     var postId = card.getAttribute('data-postid');
@@ -91,7 +127,7 @@
     var left = document.createElement('div');
     left.className = 'pa-left';
 
-    // Like: the dashboard keeps its own count in .like-count; mirror it here
+    // Like: the dashboard keeps its own count in .like-count; mirror it next to the icon
     var likeItem = document.createElement('span');
     likeItem.className = 'pa-item';
     likeItem.appendChild(likeBtn);
@@ -115,16 +151,16 @@
     cItem.appendChild(cN);
     left.appendChild(cItem);
 
-    // Repost (add to your story)
+    // Repost (Instagram style: shows in your feed and profile)
     var rItem = document.createElement('span');
     rItem.className = 'pa-item';
     var rBtn = document.createElement('button');
     rBtn.type = 'button';
-    rBtn.className = 'pa-share-btn';
-    rBtn.setAttribute('aria-label', 'Repost to your story');
-    rBtn.title = 'Add to your story';
+    rBtn.className = 'pa-btn pa-repost-btn';
+    rBtn.setAttribute('aria-label', 'Repost');
+    rBtn.title = 'Repost';
     rBtn.innerHTML = '<i class="fas fa-retweet"></i>';
-    rBtn.addEventListener('click', function () { repostToStory(postId); });
+    rBtn.addEventListener('click', function () { toggleRepost(postId, card); });
     rItem.appendChild(rBtn);
     var rN = document.createElement('span');
     rN.className = 'pa-n pa-reposts';
@@ -132,12 +168,12 @@
     rItem.appendChild(rN);
     left.appendChild(rItem);
 
-    // Share (send to people / copy link)
+    // Share (send to people, add to story, copy link)
     var sItem = document.createElement('span');
     sItem.className = 'pa-item';
     var sBtn = document.createElement('button');
     sBtn.type = 'button';
-    sBtn.className = 'pa-share-btn';
+    sBtn.className = 'pa-btn';
     sBtn.setAttribute('aria-label', 'Share post');
     sBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
     sBtn.addEventListener('click', function () { openShare(postId); });
@@ -153,16 +189,151 @@
     paintCounts(postId);
   }
 
-  function decorateAll() {
-    document.querySelectorAll('#feedContainer .post-card').forEach(decorate);
-    var ids = Array.prototype.map.call(document.querySelectorAll('#feedContainer .post-card'), function (c) {
-      return c.getAttribute('data-postid');
-    }).filter(Boolean);
-    var fresh = ids.filter(function (id) { return !counts[id]; });
-    if (fresh.length) loadCounts(fresh);
+  /* ---------- repost (feed + profile, not a story) ---------- */
+  async function toggleRepost(postId, card) {
+    var on = !!myReposts[postId];
+    try {
+      if (!on) {
+        // Your own post cannot be reposted
+        var p = await sb.from('posts').select('user_id').eq('id', postId).maybeSingle();
+        if (p.data && p.data.user_id === me.id) { toast("You can't repost your own post", 'error'); return; }
+        var ins = await sb.from('reposts').insert({ user_id: me.id, post_id: postId });
+        if (ins.error && ins.error.code !== '23505') throw ins.error;
+        myReposts[postId] = true;
+        counts[postId] = counts[postId] || { comments: 0, reposts: 0, shares: 0 };
+        counts[postId].reposts++;
+        toast('Reposted');
+      } else {
+        var del = await sb.from('reposts').delete().eq('user_id', me.id).eq('post_id', postId);
+        if (del.error) throw del.error;
+        delete myReposts[postId];
+        if (counts[postId]) counts[postId].reposts = Math.max(0, counts[postId].reposts - 1);
+        toast('Repost removed');
+        // Remove your own repost card from the feed
+        document.querySelectorAll('.post-card[data-rp="' + me.id + ':' + postId + '"]').forEach(function (c) { c.remove(); });
+      }
+      paintCounts(postId);
+    } catch (e) {
+      console.error('repost failed', e);
+      toast('Could not repost. Try again.', 'error');
+    }
   }
 
-  /* ---------- repost = add the post to your story ---------- */
+  /* ---------- repost cards in the feed ---------- */
+  function mediaHtml(p) {
+    var m = Array.isArray(p.media) && p.media.length ? p.media[0] : null;
+    var url = (m && m.url) || p.image_url || '';
+    var isVideo = m && m.type === 'video';
+    if (!url) return '';
+    return isVideo
+      ? '<video src="' + esc(url) + '" controls playsinline style="width:100%;max-height:640px;display:block;background:#000;"></video>'
+      : '<img src="' + esc(url) + '" alt="Post" loading="lazy" style="width:100%;height:auto;max-height:640px;object-fit:contain;display:block;background:#000;">';
+  }
+
+  function buildRepostCard(post, author, reposter, repostTs, likeCount) {
+    var card = document.createElement('div');
+    card.className = 'post-card animate-on-scroll fade-up is-visible';
+    card.setAttribute('data-postid', post.id);
+    card.setAttribute('data-rp', reposter.id + ':' + post.id);
+    card.setAttribute('data-rp-ts', String(repostTs));
+    var name = author.username || author.full_name || 'user';
+    var who = reposter.id === me.id ? 'You reposted' : (esc(reposter.username || reposter.full_name || 'someone') + ' reposted');
+    card.innerHTML =
+      '<div class="rp-label"><i class="fas fa-retweet"></i> ' + who + '</div>' +
+      '<div class="post-header">' +
+        '<img class="post-avatar" src="' + esc(author.avatar_url || avatarFallback(name)) + '" alt="' + esc(name) + '">' +
+        '<div class="post-user-info"><span class="post-username">' + esc(name) + '</span>' +
+        '<span class="post-location">' + esc(post.location || '') + '</span></div>' +
+      '</div>' +
+      '<div class="post-image-wrapper" style="position:relative;">' + mediaHtml(post) + '</div>' +
+      '<div class="post-actions">' +
+        '<button class="like-btn' + (myLikes[post.id] ? ' liked' : '') + '" type="button" aria-label="Like post"><i class="fas fa-heart"></i></button>' +
+        '<button class="comment-btn" type="button" aria-label="Comments"><i class="fas fa-comment"></i></button>' +
+        '<button class="share-btn" type="button" aria-label="Share"><i class="fas fa-share"></i></button>' +
+      '</div>' +
+      '<div class="post-likes"><span class="like-count">' + (likeCount || 0) + '</span> likes</div>' +
+      '<div class="post-caption"><a class="caption-user" href="profile.html' + (author.id === me.id ? '' : '?id=' + encodeURIComponent(author.id)) + '">' + esc(name) + '</a> ' + esc(post.content || '') + '</div>' +
+      '<div class="post-time">' + esc(ago(new Date(post.created_at).getTime())) + '</div>';
+
+    // Like: this card is not in the dashboard's own list, so it saves its own like
+    var likeBtn = card.querySelector('.like-btn');
+    likeBtn.addEventListener('click', async function () {
+      var on = !!myLikes[post.id];
+      var r = on
+        ? await sb.from('likes').delete().eq('post_id', post.id).eq('user_id', me.id)
+        : await sb.from('likes').insert({ post_id: post.id, user_id: me.id });
+      if (r.error && r.error.code !== '23505') { toast('Could not update like', 'error'); return; }
+      myLikes[post.id] = !on;
+      likeBtn.classList.toggle('liked', !on);
+      var cnt = card.querySelector('.like-count');
+      var n = parseInt(cnt.textContent, 10) || 0;
+      cnt.textContent = Math.max(0, n + (on ? -1 : 1));
+    });
+    // Comments: open the post viewer (it shows comments and lets you write one)
+    card.querySelector('.comment-btn').addEventListener('click', function () {
+      var w = card.querySelector('.post-image-wrapper');
+      if (w) w.click();
+    });
+    return card;
+  }
+
+  // Insert repost cards in time order (newest first) among the feed posts
+  async function loadRepostCards() {
+    var feed = document.getElementById('feedContainer');
+    if (!feed) return;
+    var authors = following.concat([me.id]);
+    var r = await sb.from('reposts').select('post_id, user_id, created_at')
+      .in('user_id', authors).order('created_at', { ascending: false }).limit(40);
+    var rows = r.data || [];
+    if (!rows.length) return;
+
+    var postIds = Array.from(new Set(rows.map(function (x) { return x.post_id; })));
+    var pr = await sb.from('posts').select('id, user_id, content, image_url, media, location, created_at').in('id', postIds);
+    var posts = {};
+    (pr.data || []).forEach(function (p) { posts[p.id] = p; });
+
+    var userIds = Array.from(new Set(rows.map(function (x) { return x.user_id; }).concat(
+      Object.keys(posts).map(function (k) { return posts[k].user_id; }))));
+    var pf = await sb.from('profiles').select('id, username, full_name, avatar_url').in('id', userIds);
+    var prof = {};
+    (pf.data || []).forEach(function (p) { prof[p.id] = p; });
+
+    var likeCounts = {};
+    var lk = await sb.from('likes').select('post_id').in('post_id', postIds);
+    (lk.data || []).forEach(function (x) { likeCounts[x.post_id] = (likeCounts[x.post_id] || 0) + 1; });
+    await loadMyLikes(postIds);
+
+    // Timestamps of the cards already in the feed (their own post time)
+    var feedIds = Array.prototype.map.call(feed.querySelectorAll('.post-card[data-postid]:not([data-rp])'), function (c) {
+      return c.getAttribute('data-postid');
+    });
+    var feedTs = {};
+    if (feedIds.length) {
+      var fp = await sb.from('posts').select('id, created_at').in('id', feedIds);
+      (fp.data || []).forEach(function (p) { feedTs[p.id] = new Date(p.created_at).getTime(); });
+    }
+
+    rows.forEach(function (row) {
+      var post = posts[row.post_id];
+      if (!post) return;                                     // private or deleted: skip
+      var key = row.user_id + ':' + row.post_id;
+      if (feed.querySelector('.post-card[data-rp="' + key + '"]')) return;   // already shown
+      var card = buildRepostCard(post, prof[post.user_id] || {}, prof[row.user_id] || { id: row.user_id },
+        new Date(row.created_at).getTime(), likeCounts[post.id] || 0);
+      var ts = new Date(row.created_at).getTime();
+      // place it before the first card that is older
+      var cards = feed.querySelectorAll('.post-card');
+      var before = null;
+      for (var i = 0; i < cards.length; i++) {
+        var c = cards[i];
+        var cts = c.hasAttribute('data-rp') ? parseInt(c.getAttribute('data-rp-ts'), 10) : feedTs[c.getAttribute('data-postid')];
+        if (cts && cts < ts) { before = c; break; }
+      }
+      if (before) feed.insertBefore(card, before); else feed.appendChild(card);
+    });
+  }
+
+  /* ---------- share: to followers, add to story, or copy the link ---------- */
   async function getPost(postId) {
     var r = await sb.from('posts').select('id, user_id, content, image_url, media').eq('id', postId).maybeSingle();
     if (r.error || !r.data) throw new Error('This post is not available.');
@@ -173,29 +344,20 @@
     return p;
   }
 
-  async function repostToStory(postId) {
+  async function addToStory(postId) {
     try {
       var p = await getPost(postId);
-      if (!p.mediaUrl) { toast('This post has no photo or video to share.', 'error'); return; }
-      toast('Adding to your story...');
-      var ins = await sb.from('stories').insert({
-        user_id: me.id, media_url: p.mediaUrl, media_type: p.mediaType,
-        post_id: p.id, caption: p.content || null
-      });
+      if (!p.mediaUrl) { toast('This post has no photo or video.', 'error'); return; }
+      var ins = await sb.from('stories').insert({ user_id: me.id, media_url: p.mediaUrl, media_type: p.mediaType, post_id: p.id, caption: p.content || null });
       if (ins.error) throw ins.error;
-      await sb.from('post_shares').insert({ post_id: p.id, user_id: me.id, kind: 'story' });
-      counts[postId] = counts[postId] || { comments: 0, reposts: 0, shares: 0 };
-      counts[postId].reposts++;
-      paintCounts(postId);
       toast('Added to your story');
       window.dispatchEvent(new Event('gm-stories-changed'));
     } catch (e) {
-      console.error('repost failed', e);
-      toast('Could not add to your story. Try again.', 'error');
+      console.error('add to story failed', e);
+      toast('Could not add to your story.', 'error');
     }
   }
 
-  /* ---------- share: to followers (inbox) or copy the link ---------- */
   function ensureOv() {
     var ov = document.getElementById('paOv');
     if (ov) return ov;
@@ -213,7 +375,7 @@
   async function openShare(postId) {
     var ov = ensureOv();
     ov.innerHTML = '<div id="paBox"><div class="hd"><span>Share</span><button type="button" id="paX" aria-label="Close">&times;</button></div>' +
-      '<button class="opt" type="button" id="paRepost"><i class="fas fa-retweet"></i> Add to your story</button>' +
+      '<button class="opt" type="button" id="paStory"><i class="fas fa-circle-plus"></i> Add to your story</button>' +
       '<button class="opt" type="button" id="paCopy"><i class="fas fa-link"></i> Copy link</button>' +
       '<div class="lbl">Send to</div>' +
       '<input class="q" id="paQ" type="text" placeholder="Search followers...">' +
@@ -221,7 +383,7 @@
       '<button class="go" id="paGo" type="button" disabled>Send</button></div>';
     ov.classList.add('on');
     ov.querySelector('#paX').addEventListener('click', closeShare);
-    ov.querySelector('#paRepost').addEventListener('click', function () { closeShare(); repostToStory(postId); });
+    ov.querySelector('#paStory').addEventListener('click', function () { closeShare(); addToStory(postId); });
     ov.querySelector('#paCopy').addEventListener('click', async function () {
       try {
         var p = await getPost(postId);
@@ -232,10 +394,8 @@
     });
 
     var chosen = new Set(), people = [];
-    var f = await sb.from('follows').select('following_id').eq('follower_id', me.id);
-    var ids = (f.data || []).map(function (x) { return x.following_id; });
-    if (ids.length) {
-      var pr = await sb.from('profiles').select('id, username, full_name, avatar_url').in('id', ids);
+    if (following.length) {
+      var pr = await sb.from('profiles').select('id, username, full_name, avatar_url').in('id', following);
       people = pr.data || [];
     }
     function paint(q) {
@@ -262,7 +422,6 @@
     ov.querySelector('#paGo').addEventListener('click', async function () {
       try {
         var p = await getPost(postId);
-        var from = (p.user_id === me.id) ? 'you' : '';
         var rows = Array.from(chosen).map(function (rid) {
           return { sender_id: me.id, receiver_id: rid, content: '📤 Post to see: ' + (p.mediaUrl || '') + (p.content ? '\n' + p.content : '') };
         });
@@ -281,7 +440,26 @@
     });
   }
 
-  /* ---------- start ---------- */
+  /* ---------- run: decorate posts, then add repost cards ---------- */
+  async function refresh() {
+    if (busy) { again = true; return; }
+    busy = true;
+    try {
+      document.querySelectorAll('#feedContainer .post-card:not([data-rp])').forEach(decorate);
+      var ids = Array.prototype.map.call(document.querySelectorAll('#feedContainer .post-card:not([data-rp])'), function (c) {
+        return c.getAttribute('data-postid');
+      }).filter(function (id) { return id && !counts[id]; });
+      if (ids.length) { await loadMyLikes(ids); await loadCounts(ids); }
+      await loadRepostCards();
+      Object.keys(counts).forEach(paintCounts);
+    } catch (e) {
+      console.error('post-actions refresh failed', e);
+    } finally {
+      busy = false;
+      if (again) { again = false; refresh(); }
+    }
+  }
+
   async function start() {
     sb = GymingleConfig.getClient();
     if (!sb) return;
@@ -290,8 +468,10 @@
     if (!me) return;
     var feed = document.getElementById('feedContainer');
     if (!feed) return;
-    decorateAll();
-    new MutationObserver(decorateAll).observe(feed, { childList: true });
+    await loadFollowing();
+    await loadMyReposts();
+    refresh();
+    new MutationObserver(function () { refresh(); }).observe(feed, { childList: true });
   }
 
   start().catch(function (e) { console.error('post-actions failed:', e); });
