@@ -47,7 +47,7 @@
   async function loadGroups() {
     if (!(await ensure())) return;
     var since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-    var r = await sb.from('stories').select('id, user_id, media_url, media_type, created_at')
+    var r = await sb.from('stories').select('id, user_id, media_url, media_type, created_at, caption')
       .gte('created_at', since).order('created_at', { ascending: true }).limit(2000);
     var rows = r.data || [];
     var ids = Array.from(new Set(rows.map(function (x) { return x.id; })));
@@ -376,6 +376,9 @@
     media.innerHTML = s.media_type === 'video'
       ? '<video src="' + esc(s.media_url) + '" autoplay playsinline></video>'
       : '<img src="' + esc(s.media_url) + '" alt="Story">';
+    if (s.caption) {
+      media.insertAdjacentHTML('beforeend', '<div class="gs-cap" style="position:absolute;left:12px;right:12px;bottom:90px;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:10px;font-size:.92rem;z-index:5;">' + esc(s.caption) + '</div>');
+    }
     var v = media.querySelector('video');
     ov.querySelector('#gsMute').style.display = v ? '' : 'none';
     if (v) {
