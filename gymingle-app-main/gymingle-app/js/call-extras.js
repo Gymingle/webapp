@@ -28,6 +28,18 @@
     '#callOverlay.has-video .call-name{margin-top:0;font-size:1.1rem;}',
     '#callOverlay.has-video .call-controls{position:fixed;left:0;right:0;bottom:22px;z-index:1230;}',
     '#callOverlay.has-video{background:#000 !important;}',
+    '#callOverlay.has-video .call-controls,#callOverlay.has-video .call-top{transition:opacity .25s ease;}',
+    '@media (max-width:768px){',
+    '  #callOverlay.has-video #callVideoStage.active video.remote-video{position:absolute !important;left:0;right:0;top:0;width:100%;height:50%;object-fit:cover;}',
+    '  #callOverlay.has-video #callVideoStage.active video.local-video{position:absolute !important;left:0;right:0;bottom:0;top:50%;width:100%;height:50%;max-width:none;border-radius:0;border:none;transform:scaleX(-1);object-fit:cover;}',
+    '  #callOverlay.has-video #callVideoStage.active #gmSelfPreview{position:absolute !important;left:0;right:0;bottom:0;top:50%;width:100%;height:50%;max-width:none;border-radius:0;border:none;box-shadow:none;}',
+    '  #callOverlay.has-video #callVideoStage.active #gmPipToggle{display:none;}',
+    '  #callOverlay.has-video #callVideoStage.active #gmSelfPreview.tucked{transform:none;}',
+    '  #callOverlay.has-video .call-controls{left:50%;right:auto;transform:translateX(-50%);width:auto;bottom:26px;padding:8px 12px;border-radius:40px;background:rgba(20,20,20,.45);backdrop-filter:blur(8px);gap:12px;}',
+    '  #callOverlay.has-video .call-controls button{width:50px;height:50px;}',
+    '  #callOverlay.has-video:not(.ui) .call-controls,#callOverlay.has-video:not(.ui) .call-top{opacity:0;pointer-events:none;}',
+    '  #callOverlay.has-video.ui .call-controls,#callOverlay.has-video.ui .call-top{opacity:1;pointer-events:auto;}',
+    '}',
     '#callOverlay.has-video .call-controls button{background:rgba(255,255,255,.18) !important;color:#fff !important;backdrop-filter:blur(6px);}',
     '#callOverlay.has-video .call-controls button.active-toggle{background:#fff !important;color:#111 !important;}',
     '#callOverlay.has-video .call-controls button.end-call{background:#ed4956 !important;}',
@@ -351,6 +363,22 @@
   var qp = new URLSearchParams(window.location.search);
   if (qp.get('precall') === '1' && qp.get('user')) {
     showPreCall(qp.get('kind') === 'video' ? 'video' : 'voice');
+  }
+
+  // Phone: tap the screen to show the controls; they hide again after 3 seconds
+  var uiTimer = null;
+  function showUi() {
+    if (!overlayNode) return;
+    overlayNode.classList.add('ui');
+    clearTimeout(uiTimer);
+    uiTimer = setTimeout(function () { overlayNode.classList.remove('ui'); }, 3000);
+  }
+  if (stageNode) {
+    stageNode.addEventListener('click', function (e) {
+      if (e.target.closest('button')) return;
+      if (overlayNode.classList.contains('ui')) { overlayNode.classList.remove('ui'); clearTimeout(uiTimer); }
+      else showUi();
+    });
   }
 
   // Full-size video layout whenever the call stage is shown (also when the call starts as video)
