@@ -38,4 +38,28 @@
     '}'
   ].join('\n');
   document.head.appendChild(st);
+  /* Laptop / desktop: the left menu is a narrow icon bar; it opens when the mouse is over it.
+     The page content does not move (the menu floats over it), like Instagram. */
+  var st2 = document.createElement('style');
+  st2.textContent = [
+    '@media (min-width:1025px){',
+    '  .sidebar{width:72px !important;padding:20px 8px 0 !important;overflow:hidden;transition:width .2s ease,box-shadow .2s ease;}',
+    '  .sidebar:hover{width:240px !important;box-shadow:6px 0 28px rgba(0,0,0,.35);z-index:300;}',
+    '  .main-content{margin-left:72px !important;}',
+    '  .sidebar .sidebar-logo{justify-content:center;padding:8px 0 16px;}',
+    '  .sidebar .sidebar-logo img{margin-right:0;}',
+    '  .sidebar:hover .sidebar-logo{justify-content:flex-start;padding:8px 12px 16px;}',
+    '  .sidebar:hover .sidebar-logo img{margin-right:10px;}',
+    '  .sidebar .sidebar-logo span,.sidebar .sidebar-nav a .nav-label,.sidebar .sidebar-nav a .nav-badge,.sidebar .sidebar-bottom .more-btn span{display:none !important;}',
+    '  .sidebar:hover .sidebar-logo span,.sidebar:hover .sidebar-nav a .nav-label,.sidebar:hover .sidebar-nav a .nav-badge,.sidebar:hover .sidebar-bottom .more-btn span{display:inline !important;white-space:nowrap;}',
+    '  .sidebar .sidebar-nav a{justify-content:center;padding:12px 0;gap:0;}',
+    '  .sidebar:hover .sidebar-nav a{justify-content:flex-start;padding:12px 16px;gap:16px;}',
+    '  .sidebar .sidebar-nav a i{font-size:1.4rem;width:auto;}',
+    '  .sidebar .sidebar-nav a.active::before{display:none;}',
+    '  .sidebar .sidebar-bottom .more-btn{justify-content:center;padding:12px 0;}',
+    '  .sidebar:hover .sidebar-bottom .more-btn{justify-content:flex-start;padding:12px 16px;}',
+    '  .sidebar .sidebar-bottom .more-btn i{width:auto;font-size:1.4rem;}',
+    '}'
+  ].join('\n');
+  document.head.appendChild(st2);
 })();
