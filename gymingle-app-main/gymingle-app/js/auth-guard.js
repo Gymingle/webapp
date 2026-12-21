@@ -70,6 +70,14 @@
       ss.src = 'js/sounds.js';
       document.body.appendChild(ss);
     }
+    ['js/msg-badge.js', 'js/quick-post.js'].forEach(function (src) {
+      var id = 'gm-' + src.replace(/[^a-z]/g, '');
+      if (document.getElementById(id)) return;
+      var sc = document.createElement('script');
+      sc.id = id;
+      sc.src = src;
+      document.body.appendChild(sc);
+    });
     if (!document.getElementById('gm-live-script')) {
       var lv = document.createElement('script');
       lv.id = 'gm-live-script';
