@@ -244,6 +244,111 @@
   shBtn.addEventListener('click', startShare);
   document.getElementById('gmStopShare').addEventListener('click', stopShare);
 
+  /* ---------- Calls open in a new tab on laptops (like Instagram) ----------
+     The call button opens this page in a new tab with ?precall=1. That tab shows
+     "Ready to call?" with a camera preview and a Start call button. Phones keep the call in the app. */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#audioCallBtn, #videoCallBtn');
+    if (!b || window.innerWidth <= 768) return;
+    if (typeof chats === 'undefined' || typeof currentChatId === 'undefined' || !currentChatId) return;
+    var chat = chats.find(function (c) { return c.id === currentChatId; });
+    if (!chat || chat.type !== 'single') return;   // groups keep the in-app call
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    var kind = b.id === 'videoCallBtn' ? 'video' : 'voice';
+    window.open('messages.html?user=' + encodeURIComponent(chat.id) + '&kind=' + kind + '&precall=1', '_blank');
+    toast('Call opened in a new tab');
+  }, true);
+
+  // The new tab: "Ready to call?" screen
+  var pre = null;
+  function showPreCall(kind) {
+    var st2 = document.createElement('style');
+    st2.textContent = [
+      '#gmPre{position:fixed;inset:0;z-index:1400;background:#000;display:flex;align-items:center;justify-content:center;padding:24px;font-family:Inter,system-ui,sans-serif;color:#fff;}',
+      '#gmPre .wrap{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;width:min(900px,100%);}',
+      '#gmPre .card{background:#1e1e1e;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;}',
+      '#gmPre .cam{width:min(520px,92vw);height:min(390px,56vh);position:relative;overflow:hidden;}',
+      '#gmPre .cam video{width:100%;height:100%;object-fit:cover;background:#111;transform:scaleX(-1);}',
+      '#gmPre .cam .off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#aaa;}',
+      '#gmPre .go{width:min(300px,92vw);height:min(390px,56vh);gap:14px;padding:20px;text-align:center;}',
+      '#gmPre .av{width:96px;height:96px;border-radius:50%;background:#F6B16E;color:#fff;display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;}',
+      '#gmPre .nm{font-size:1.3rem;font-weight:700;}',
+      '#gmPre .rd{opacity:.85;}',
+      '#gmPre button{height:42px;padding:0 26px;border-radius:21px;border:none;font:inherit;font-weight:700;cursor:pointer;}',
+      '#gmPreStart{background:#0866ff;color:#fff;}',
+      '#gmPreCancel{background:transparent;color:#bbb;margin-top:4px;}'
+    ].join('');
+    document.head.appendChild(st2);
+    pre = document.createElement('div');
+    pre.id = 'gmPre';
+    pre.innerHTML =
+      '<div class="wrap">' +
+        '<div class="card cam">' +
+          (kind === 'video' ? '<video id="gmPreVid" autoplay muted playsinline></video>' :
+            '<div class="off"><i class="fas fa-microphone" style="font-size:2rem;"></i><span>Voice call</span></div>') +
+        '</div>' +
+        '<div class="card go">' +
+          '<div class="av" id="gmPreAv">G</div>' +
+          '<div class="nm" id="gmPreName">Loading...</div>' +
+          '<div class="rd">Ready to call?</div>' +
+          '<button type="button" id="gmPreStart">Start call</button>' +
+          '<button type="button" id="gmPreCancel">Cancel</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(pre);
+
+    var stream = null;
+    if (kind === 'video') {
+      navigator.mediaDevices.getUserMedia({ video: true, audio: true }).then(function (s) {
+        stream = s;
+        document.getElementById('gmPreVid').srcObject = s;
+      }).catch(function () { toast('Camera or microphone access was denied.', 'error'); });
+    }
+    // Name and photo come from the chat that was opened
+    var tries = 0;
+    var nameTimer = setInterval(function () {
+      var n = document.getElementById('chatName');
+      var a = document.getElementById('chatAvatar');
+      if (n && n.textContent && n.textContent !== 'User') {
+        document.getElementById('gmPreName').textContent = n.textContent;
+        var img = a && a.querySelector('img');
+        if (img && img.src) {
+          document.getElementById('gmPreAv').outerHTML = '<img class="av" src="' + img.src.replace(/"/g, '&quot;') + '" style="width:96px;height:96px;border-radius:50%;object-fit:cover;" alt="">';
+        }
+        clearInterval(nameTimer);
+      }
+      if (++tries > 50) clearInterval(nameTimer);
+    }, 200);
+
+    function stopPreview() {
+      if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    }
+    document.getElementById('gmPreCancel').addEventListener('click', function () {
+      stopPreview();
+      window.close();
+    });
+    document.getElementById('gmPreStart').addEventListener('click', function () {
+      stopPreview();
+      pre.remove();
+      pre = null;
+      // Wait until the chat is open, then start the call
+      var w = 0;
+      var go = setInterval(function () {
+        if ((typeof currentChatId !== 'undefined' && currentChatId) || ++w > 60) {
+          clearInterval(go);
+          if (typeof currentChatId !== 'undefined' && currentChatId && window.startCall) window.startCall(kind);
+          else toast('Could not open the chat. Please try again.', 'error');
+        }
+      }, 200);
+    });
+  }
+
+  var qp = new URLSearchParams(window.location.search);
+  if (qp.get('precall') === '1' && qp.get('user')) {
+    showPreCall(qp.get('kind') === 'video' ? 'video' : 'voice');
+  }
+
   // Show the extra buttons only while a call is connected
   setInterval(function () {
     var overlay = document.getElementById('callOverlay');
