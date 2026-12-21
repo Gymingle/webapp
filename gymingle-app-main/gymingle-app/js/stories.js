@@ -188,6 +188,22 @@
       '#gsViews .r{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2a2a2a;}',
       '#gsViews .r img{width:34px;height:34px;border-radius:50%;object-fit:cover;}',
       '#gsViews h4{margin-bottom:8px;font-size:.95rem;cursor:pointer;}',
+      '#gsFoot .ic{width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:1.15rem;padding:0;display:flex;align-items:center;justify-content:center;flex-shrink:0;}',
+      '#gsFoot .ic.liked{color:#ed4956;}',
+      '#gsShareBox{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:12;}',
+      '#gsShareBox.on{display:flex;}',
+      '#gsShareBox .sb{width:min(380px,92vw);max-height:80vh;background:#1a1a1a;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;}',
+      '#gsShareBox .hd{padding:14px 16px;border-bottom:1px solid #2a2a2a;font-weight:700;display:flex;justify-content:space-between;align-items:center;}',
+      '#gsShareBox .hd button{background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;}',
+      '#gsShareBox input.q{margin:10px 12px;height:38px;border-radius:19px;border:1px solid #333;background:#111;color:#fff;padding:0 14px;font:inherit;outline:none;}',
+      '#gsShareBox .ls{overflow:auto;flex:1;min-height:140px;}',
+      '#gsShareBox .it{display:flex;align-items:center;gap:10px;padding:8px 14px;cursor:pointer;}',
+      '#gsShareBox .it img{width:40px;height:40px;border-radius:50%;object-fit:cover;}',
+      '#gsShareBox .it .nm{flex:1;min-width:0;font-size:.9rem;}',
+      '#gsShareBox .it small{opacity:.6;display:block;}',
+      '#gsShareBox .it input{width:18px;height:18px;accent-color:#0095f6;}',
+      '#gsShareBox button.go{margin:10px 12px 14px;height:42px;border:none;border-radius:21px;background:#0095f6;color:#fff;font-weight:700;cursor:pointer;}',
+      '#gsShareBox button.go:disabled{opacity:.5;cursor:default;}',
       '.gs-nav{display:none;}',
       '.gs-side{display:none;}',
       '@media (min-width:769px){',
@@ -399,12 +415,99 @@
       return;
     }
     foot.innerHTML = '<input id="gsReply" type="text" maxlength="300" placeholder="Reply to ' + esc(cur.name) + '...">' +
-      '<button type="button" id="gsSend">Send</button>';
+      '<button type="button" class="ic" id="gsLike" aria-label="Like story">&#9825;</button>' +
+      '<button type="button" class="ic" id="gsShareBtn" aria-label="Share story">&#10148;</button>';
     var input = foot.querySelector('#gsReply');
     input.addEventListener('focus', function () { typing = true; });
     input.addEventListener('blur', function () { typing = false; lastTick = Date.now(); });
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') sendReply(s); });
-    foot.querySelector('#gsSend').addEventListener('click', function () { sendReply(s); });
+    foot.querySelector('#gsLike').addEventListener('click', function () { toggleLike(s); });
+    foot.querySelector('#gsShareBtn').addEventListener('click', function () { openShare(s); });
+    setLikeUI(false);
+    sb.from('story_likes').select('user_id', { count: 'exact', head: true }).eq('story_id', s.id).eq('user_id', me.id)
+      .then(function (r) { setLikeUI(!!r.count); });
+  }
+
+  function setLikeUI(on) {
+    var b = ov && ov.querySelector('#gsLike');
+    if (!b) return;
+    b.classList.toggle('liked', !!on);
+    b.innerHTML = on ? '&#10084;' : '&#9825;';
+    b.dataset.on = on ? '1' : '0';
+  }
+
+  async function toggleLike(s) {
+    var on = ov.querySelector('#gsLike').dataset.on === '1';
+    var r = on
+      ? await sb.from('story_likes').delete().eq('story_id', s.id).eq('user_id', me.id)
+      : await sb.from('story_likes').insert({ story_id: s.id, user_id: me.id });
+    if (r.error && r.error.code !== '23505') { toast('Could not like. Try again.', 'error'); return; }
+    setLikeUI(!on);
+  }
+
+  // Share the story to followers: pick one or more people and send them a message
+  async function openShare(s) {
+    typing = true;
+    var box = ov.querySelector('#gsShareBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'gsShareBox';
+      ov.appendChild(box);
+    }
+    box.innerHTML = '<div class="sb"><div class="hd"><span>Share story</span><button type="button" id="gsShClose" aria-label="Close">&times;</button></div>' +
+      '<input class="q" id="gsShQ" type="text" placeholder="Search followers..."><div class="ls" id="gsShList">Loading...</div>' +
+      '<button class="go" id="gsShGo" type="button" disabled>Send</button></div>';
+    box.classList.add('on');
+    var chosen = new Set();
+    var people = [];
+    var f = await sb.from('follows').select('following_id').eq('follower_id', me.id);
+    var ids = (f.data || []).map(function (x) { return x.following_id; });
+    if (ids.length) {
+      var p = await sb.from('profiles').select('id, username, full_name, avatar_url').in('id', ids);
+      people = p.data || [];
+    }
+    function paint(q) {
+      var list = box.querySelector('#gsShList');
+      var term = (q || '').trim().toLowerCase();
+      var shown = people.filter(function (u) {
+        return !term || (u.username || '').toLowerCase().indexOf(term) !== -1 || (u.full_name || '').toLowerCase().indexOf(term) !== -1;
+      });
+      if (!shown.length) { list.innerHTML = '<div style="padding:14px;opacity:.7;">No followers found.</div>'; return; }
+      list.innerHTML = shown.map(function (u) {
+        var n = u.username || u.full_name || 'user';
+        return '<label class="it"><img src="' + esc(u.avatar_url || avatarFallback(n)) + '" alt=""><div class="nm">' + esc(u.full_name || n) +
+          '<small>@' + esc(n) + '</small></div><input type="checkbox" data-id="' + esc(u.id) + '"' + (chosen.has(u.id) ? ' checked' : '') + '></label>';
+      }).join('');
+      list.querySelectorAll('input[type=checkbox]').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          if (cb.checked) chosen.add(cb.dataset.id); else chosen.delete(cb.dataset.id);
+          box.querySelector('#gsShGo').disabled = chosen.size === 0;
+        });
+      });
+    }
+    paint('');
+    box.querySelector('#gsShQ').addEventListener('input', function () { paint(this.value); });
+    box.querySelector('#gsShClose').addEventListener('click', closeShare);
+    box.querySelector('#gsShGo').addEventListener('click', function () { sendShare(s, Array.from(chosen)); });
+  }
+
+  function closeShare() {
+    var box = ov && ov.querySelector('#gsShareBox');
+    if (box) box.classList.remove('on');
+    typing = false;
+    lastTick = Date.now();
+  }
+
+  async function sendShare(s, ids) {
+    if (!ids.length) return;
+    var owner = cur ? cur.name : 'someone';
+    var rows = ids.map(function (id) {
+      return { sender_id: me.id, receiver_id: id, content: '📸 Story from @' + owner + ': ' + s.media_url };
+    });
+    var r = await sb.from('messages').insert(rows);
+    if (r.error) { toast('Could not share. Try again.', 'error'); return; }
+    toast('Shared with ' + ids.length + (ids.length === 1 ? ' person' : ' people'));
+    closeShare();
   }
 
   async function showViewers(s) {
@@ -425,7 +528,8 @@
       var p = await sb.from('profiles').select('id, username, full_name, avatar_url').in('id', ids);
       (p.data || []).forEach(function (x) { prof[x.id] = x; });
     }
-    var head = '<h4>' + (rows.length ? rows.length + ' viewer' + (rows.length === 1 ? '' : 's') : 'Viewers') + ' (tap to close)</h4>';
+    var lk = await sb.from('story_likes').select('user_id', { count: 'exact', head: true }).eq('story_id', s.id);
+    var head = '<h4>' + (rows.length ? rows.length + ' viewer' + (rows.length === 1 ? '' : 's') : 'Viewers') + ' · ❤️ ' + (lk.count || 0) + ' like' + ((lk.count || 0) === 1 ? '' : 's') + ' (tap to close)</h4>';
     if (!rows.length) { box.innerHTML = head + '<div style="opacity:.7">No one has viewed this yet.</div>'; box.querySelector('h4').addEventListener('click', function () { box.classList.remove('on'); typing = false; }); return; }
     box.innerHTML = head + rows.map(function (x) {
       var pr = prof[x.viewer_id] || {};
