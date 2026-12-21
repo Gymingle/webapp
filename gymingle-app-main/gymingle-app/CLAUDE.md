@@ -1,310 +1,307 @@
 # CLAUDE.md - Gymingle Project Memory
 
-Read this file at the start of every session. It describes what has been built, what is pending, how the repo is laid out, and how to work with the user.
+Read this file at the start of every session. It describes what is built, what is verified, how the repo is laid out, and how to work with the user.
 
 ---
 
 ## 1. Project overview
 
-**Gymingle** is a fitness social web app (Instagram-style). Users sign up, build a profile, post fitness content (image or video), like and comment, follow other users, find training partners in Mingle, get notifications in Tingles, and message each other: one-to-one and group chats, with text, media, stickers, polls, events, voice and video calls, and Google Drive chat backup.
+**Gymingle** is a fitness social web app, Instagram-style, with a Tinder-style "Mingle" section for finding training partners.
 
-- Frontend: static HTML, CSS and vanilla JavaScript (no framework, no build step)
-- Backend: Supabase (Auth, Postgres, Realtime, Storage, Row Level Security)
-- Auth: email/password and Google sign-in (Supabase). Google Drive backup uses a separate Google sign-in (Google Identity Services)
-- Icons: Font Awesome 6.4.0 (CDN)
-- Fonts: Inter and Montserrat (Google Fonts); Google Noto Color Emoji for emoji in chat
-- Emoji artwork (picker, stickers): Google Noto images from jsDelivr (emoji-datasource-google)
-- Calls: WebRTC (STUN: Google public servers). No TURN server yet.
-- Local dev: VS Code + Live Server, open `http://127.0.0.1:5500/gymingle-app/`
-- Theme: light and dark, saved in `localStorage` under key `gymingle_theme`
-- Supabase: only the publishable (anon) key is in the frontend (`js/config.js`). Never put the service role key in frontend code.
-- Google OAuth: the Web client ID is in `js/backup-sync.js` (it is public, not a secret). The client secret must never be pasted anywhere in the project or chat.
+- Features: sign up and profile, posts (image or video), likes, comments, reposts, saves, follow, private accounts, blocks, stories (24 hours), Tingles (notifications), search, Mingle, messenger (one-to-one and group chats, calls, polls, events, voice, media, backup to Google Drive).
+- Frontend: static HTML, CSS and vanilla JavaScript. No framework, no build step.
+- Backend: Supabase (Auth, Postgres, Realtime, Storage, Row Level Security).
+- Auth: email and password, and Google sign-in (Supabase). Google Drive backup uses a separate Google sign-in (Google Identity Services, scope `drive.file`).
+- Icons: Font Awesome 6.4.0 (CDN). Fonts: Inter, Montserrat (Google Fonts). Emoji artwork: Google Noto (jsDelivr).
+- Calls: WebRTC with Google public STUN. No TURN server yet.
+- Local dev: VS Code + Live Server, `http://127.0.0.1:5500/gymingle-app/`.
+- Theme: light and dark, saved in localStorage under `gymingle_theme`.
+- Secrets: only the Supabase publishable (anon) key and the public Google Web client ID are in the frontend. Never put the service role key or the Google client secret in code, files or chat.
 
-### Repo and folders (IMPORTANT)
-- Git repo root: `D:\gymingle-final\we-main`
-- GitHub remote: `https://github.com/msohaib9700/gymingle-app.git` (private), branch `main`
-- The app lives in `gymingle-app/` inside the repo root. The root `README.md` (GitHub front page) is kept in sync with `gymingle-app/README.md`.
-- Do NOT use `D:\gymingle-final\we-main_fixed` or `D:\we-main-backup`. They are old copies, not connected to GitHub.
-- Do NOT create a nested `gymingle-app/gymingle-app/` folder.
-- Windows CRLF/LF warnings in Git are harmless.
-- Latest pushed commit (at the time of this file): `79e7c6a Update CLAUDE.md: backup tests done`.
-
-The user works **step by step**. Each step is completed and tested before moving to the next.
-
-### Accounts
-- Main Gmail (keep, do not delete): `m.sohaib9700@gmail.com`
-- Supabase Auth test users (to be removed when the project is cleaned): `darkcode550@gmai.com`, `darkcode550@gmail.com`, `m.sohaibarif9700@gmail.com`
-- Main account user id: `e23994e8-efdc-49ea-96bd-723054a4551b`
+### Repo, hosting and accounts (IMPORTANT)
+- The only web app repo: `Gymingle/webapp` on GitHub, branch `main`. Local folder: `D:\gymingle-final\webapp`. The app code is in `gymingle-app-main\gymingle-app\` inside that folder.
+- Website repo: `Gymingle/gymingleo`. Local folder: `D:\gymingle-final\gymingleo`. Deploys to `https://gymingle.com`.
+- Old repo `msohaib9700/gymingle-app` and folder `D:\gymingle-final\we-main` are RETIRED. Never commit there.
+- Do NOT use `we-main_fixed`, `we-main-backup`, or any folder in Downloads for Git work. Downloads copies are only for reading.
+- Netlify: project `gymingle-webapp` serves `https://webapp.gymingle.com` (also `gymingle-webapp.netlify.app`). Base and publish directory: `gymingle-app-main/gymingle-app`. Auto deploy on each push.
+- Netlify project `gymingle` serves `https://gymingle.com` from `Gymingle/gymingleo`.
+- GitHub login: the project's main Gmail account only. If push returns 403 "Permission denied to <other account>", the wrong GitHub login is saved in Windows. Fix: `cmdkey /delete:git:https://github.com`, then push again and sign in with the project account in the browser.
+- Google Cloud project "gymingle": Drive API enabled, OAuth consent in Testing, Web client with authorized origins `http://127.0.0.1:5500` and `https://webapp.gymingle.com`.
+- Supabase Auth redirect URLs must include `https://webapp.gymingle.com/**` and `https://gymingle-webapp.netlify.app/**`. Site URL `https://webapp.gymingle.com`.
+- Test accounts exist in Supabase. Their details are not stored in this file. Never delete the project owner's account.
 
 ### Pending decision: clean start
-The user is considering either:
-- (a) deleting test users and test data from the current Supabase project, or
-- (b) creating a new Supabase project and a new GitHub repo (`gymingle-web-app`, private) under the main Gmail, then re-running migrations 000 to 021, updating `js/config.js`, and setting Google sign-in and Supabase Auth redirect URLs again.
-
-Before any deletion: back up the local folder (zip). Do not delete the main Gmail user. Ask the user which option they choose before running any delete SQL.
+The user may later choose: (a) delete test users and test data from the current Supabase project, or (b) create a new Supabase project and re-run migrations 000 to 031 there. Before any delete: back up the local folder (zip), confirm with the user, and never delete the owner account. Ask first; do not run delete SQL without a clear yes.
 
 ---
 
-## 2. Project structure
+## 2. Repo layout
 
 ```
-README.md                          Root README (GitHub front page), same content as gymingle-app/README.md
-gymingle-app/
-├── CLAUDE.md                      This file
-├── README.md                      Project README (features, setup, testing, limits, roadmap)
-├── index.html / login.html / forgot-password.html / reset-password.html
-├── dashboard.html                 Home feed (real data)
-├── search.html                    User search (typing search, tabs, real results)
-├── mingle.html                    Mingle cards (PROFILE_DATA filled by mingle-sync.js)
-├── messages.html                  Messenger UI (chat list, Backup button, chat view, Conversation Info, group info, call overlay, emoji panel, backup popups)
-├── backup.html                    Standalone backup page (same backup code as the messenger)
-├── profile.html                   Own profile (+ profile.html?id=<userId>); post modal with Edit/Delete buttons (Delete calls window.deletePost from profile-sync.js)
-├── create.html                    Create post
-├── notifications.html             Tingles (real notifications)
-├── saved.html                     Saved posts (real saved_posts data, own avatar in bottom nav, real Tingles count)
-├── settings.html                  Settings (edit profile; save handled by profile-sync.js)
-├── admin.html                     Admin placeholder (read-only counts, not a full admin)
-├── service-worker.js              Exists, NOT registered by any page
-├── css/                           style.css, components.css, responsive.css, auth CSS
-├── images/                        Gylogo.png, gymlogo black.png
+gymingle-app-main/gymingle-app/
+├── CLAUDE.md                     This file
+├── README.md
+├── login.html                    Login (email/password, Google). Show/hide password eye. Routes by profile state
+├── register.html                 Registration: 1 account, 2 about you, 3 photo with square crop, 4 password (Google users only)
+├── forgot-password.html          Sends reset email
+├── reset-password.html           New password page (from the email link)
+├── dashboard.html                Home feed (mobile: Instagram-style top bar, stories row, bottom menu; laptop: stories + centred feed + right column)
+├── search.html                   Search users, hashtags, locations
+├── mingle.html                   Mingle cards (swipe left and right, like, skip, filters)
+├── messages.html                 Messenger
+├── backup.html                   Standalone Google Drive backup page
+├── profile.html                  Own profile, and profile.html?id=<userId> for others (Follow, Requested, Message, Block)
+├── create.html                   Create post
+├── notifications.html            Tingles
+├── saved.html                    Saved posts
+├── settings.html                 Edit profile, Tag & Grow, Mingle visibility, change password, follow requests, blocked accounts, logout
+├── admin.html                    Placeholder (not a real admin page)
+├── index.html                    Redirects to login.html
+├── service-worker.js             Exists, NOT registered by any page
+├── css/                          style.css, components.css, responsive.css, auth CSS, glass.css (glass bars on all app pages)
+├── images/                       Gylogo.png, gymlogo black.png
 ├── js/
-│   ├── config.js                  GymingleConfig: loads Supabase, getClient(), initSupabase()
-│   ├── auth.js / auth-guard.js    Login helpers; auth-guard redirects and handles logout (handleLogout)
-│   ├── dashboard-sync.js          Feed, likes, comments, follow menu, sidebar stats
-│   ├── create-sync.js             Create post, media upload to 'posts' bucket
-│   ├── profile-sync.js            Own/other profile, settings save, avatar upload, post grid (image + video), post modal open, owner-only post delete (DB row first, then Storage files)
-│   ├── search-sync.js             Search users/hashtags/locations, typing search, tabs, recent searches
-│   ├── saved-sync.js              Saved tab helpers (profile/dashboard)
-│   ├── mingle-sync.js             Real profiles, like/skip, match popup, filters
-│   ├── forgot-password.js         Reset link request
-│   ├── attach-menu.js             Attachment popup: Document, Photos & videos, Camera, Audio, Contact, Poll, Event, New sticker
-│   ├── camera-capture.js          Camera photo overlay, preview, send to chat
-│   ├── voice-record.js            Voice messages (recording bar, bubble with waveform)
-│   ├── notifications-sync.js      Tingles: load, mark read, follow back, realtime, click opens chat/profile
-│   ├── unread-badge.js            Tingles badge with real unread count (sidebar .nav-badge and top bar .notif-badge)
-│   ├── messages-sync.js           Everything in chat (see section 4): messages, attachments, groups, calls, emoji, contacts, backup UI
-│   ├── backup-sync.js             Google Drive backup: connect, run (progress), schedule, backup.html wiring
-│   └── (older stubs, not used: feed.js, messages.js, profile.js, notifications.js,
-│        discovery.js, recommendations.js, scoring.js, similarity.js, user-vector.js, ui-helpers.js, utils.js)
-└── supabase/migrations/
-    ├── 000_base_tables.sql           Creates core tables ONLY if missing (safe on live DB)
-    ├── 001_profiles.sql              profiles table and base RLS
-    ├── 002_rls_existing_tables.sql   RLS for posts, comments, likes, follows, etc.
-    ├── 003_mingle.sql                mingle_swipes table
-    ├── 004_messages_realtime.sql     realtime for messages, delete rule, indexes
-    ├── 005_replies_reactions.sql     reply_to_id, message_reactions table
-    ├── 006_message_pins.sql          message_pins table
-    ├── 007_edit_message.sql          edited_at, sender can update content
-    ├── 008_edit_once.sql             edit allowed only when edited_at is null
-    ├── 009_chat_images.sql           attachment columns, chat-attachments bucket
-    ├── 010_chat_media.sql            attachment name/size/duration, 50 MB limit
-    ├── 011_delete_for_everyone.sql   deleted_at, sender soft delete within 15 minutes
-    ├── 012_message_hidden.sql        message_hidden table (delete for me, clear chat for me)
-    ├── 013_profile_fields.sql        dob, hashtags, is_private, teach, learn, links; interests text[]
-    ├── 014_storage_avatars_posts.sql 'avatars' and 'posts' buckets + owner-folder policies
-    ├── 015_notifications.sql         notifications table, RLS, triggers (like, comment, follow, message, match)
-    ├── 016_private_chat_attachments.sql  chat-attachments PRIVATE; read only for sender/receiver
-    ├── 017_notifications_fixes.sql   notifications columns; attachment previews (Photo, Video, ...)
-    ├── 018_poll_votes.sql            poll_votes table (one vote per person per poll message)
-    ├── 019_groups.sql                groups, group_members, group messages (group_id), group notifications, group RLS
-    ├── 020_group_admins.sql          group admins (role), description, photo, only-admins settings, admin RLS
-    └── 021_group_phase1.sql          starred_messages (per user), group_events (group change history)
+│   ├── config.js                 GymingleConfig: loadSupabase, initSupabase, getClient
+│   ├── auth-guard.js             Login check, profile_complete gate, loads the shared scripts below on every app page
+│   ├── ui-polish.js              Mobile sizing for messenger header, icons and composer (loaded everywhere, rules only where elements exist)
+│   ├── msg-badge.js              Unread messages count on every Messages icon (sidebar, top bar, bottom menu)
+│   ├── quick-post.js             Create (+) opens Camera / Gallery sheet, caption, Share. Hides bottom menu on Tingles only
+│   ├── stories.js                Stories: add photo or video, row with seen rings, full-screen viewer (phone) and centred card with side previews (laptop), pause, sound, views, likes, share to followers, reply to inbox, Viewers list
+│   ├── home-mobile.js            Home layout: mobile top bar (+, logo, heart with dot), stories row, bottom menu; laptop centred feed
+│   ├── post-actions.js           Home posts: like, comment, repost, share with counts; repost cards (X reposted, reposter avatar badge, comment box); share sheet (followers, copy link, add to story)
+│   ├── post-viewer.js            Instagram-style post view (photo left, details right; full screen on phones)
+│   ├── side-panel.js             Mobile right-side menu (Settings, Account, Saved, Notifications, Privacy, Logout)
+│   ├── live-inbox.js             Live alert card on any page for new notifications and messages
+│   ├── call-inbox.js             Incoming call banner on any page (Answer opens messenger, Decline)
+│   ├── dashboard-sync.js         Feed data, likes, comments, sidebar stats, post 3-dot menu
+│   ├── create-sync.js            Create post, uploads to 'posts' bucket
+│   ├── profile-sync.js           Own/other profile, settings save, Tag & Grow, Follow/Request/Block, post grid and modal, post delete
+│   ├── settings-extras.js        Settings: Mingle visibility, change password (current password checked), follow requests, blocked accounts
+│   ├── search-sync.js            Search
+│   ├── saved-sync.js             Saved posts (dashboard bookmark, profile Saved tab, opens post viewer)
+│   ├── mingle-sync.js            Mingle profiles, swipe, like/skip, match, filters, Show on Mingle filter
+│   ├── notifications-sync.js     Tingles: load, mark all read on open, follow back, realtime
+│   ├── unread-badge.js           Tingles badge with real unread count
+│   ├── forgot-password.js        Reset link request
+│   ├── attach-menu.js            Messenger attachment popup (scrollable)
+│   ├── camera-capture.js         Camera photo overlay
+│   ├── voice-record.js           Voice messages: recording bar with live waveform, custom player bubble
+│   ├── messages-sync.js          All chat logic: messages, attachments, upload progress card, groups, calls, emoji, backup UI, keyboard handling
+│   ├── backup-sync.js            Google Drive backup (connect, progress, schedule)
+│   └── (unused stubs, not loaded: feed.js, messages.js, profile.js, notifications.js, discovery.js, recommendations.js, scoring.js, similarity.js, user-vector.js, ui-helpers.js, utils.js)
+└── supabase/migrations/          000 to 031 (see section 3)
 ```
 
-Script load order in `messages.html`: `config.js`, `auth-guard.js`, `unread-badge.js`, Google sign-in (`accounts.google.com/gsi/client`), `backup-sync.js`, `messages-sync.js`, `voice-record.js`, `camera-capture.js`, `attach-menu.js`.
-Script load order in `backup.html`: Google sign-in, `config.js`, `auth-guard.js`, `backup-sync.js`.
-Script load order in `saved.html`: inline script, then `config.js`, `auth-guard.js`, `unread-badge.js`.
-Script load order in `notifications.html`: `config.js`, `auth-guard.js`, `unread-badge.js`, `notifications-sync.js`.
-Script load order in `mingle.html`: `config.js`, `auth-guard.js`, `unread-badge.js`, `mingle-sync.js`.
-Script load order in `dashboard.html`: `config.js`, `auth-guard.js`, `unread-badge.js`, `dashboard-sync.js`, `saved-sync.js`.
-Script load order in `profile.html`: `config.js`, `auth-guard.js`, `unread-badge.js`, `profile-sync.js`, `saved-sync.js`.
+Script load notes:
+- All app pages load `config.js`, then `auth-guard.js`. `auth-guard.js` loads these on every page: `ui-polish.js`, `msg-badge.js`, `quick-post.js`, `stories.js`, `home-mobile.js`, `post-actions.js`, `live-inbox.js`, `call-inbox.js`, `post-viewer.js`, `side-panel.js`, and `glass.css`. Each of these only acts on the pages it is for.
+- `login.html` and `register.html` do NOT load `auth-guard.js` (they are the pages for unfinished accounts). They have inline scripts.
+- `messages.html` also loads: Google sign-in script, `backup-sync.js`, `messages-sync.js`, `voice-record.js`, `camera-capture.js`, `attach-menu.js`. Load order matters.
+- `dashboard.html` loads `dashboard-sync.js` and `saved-sync.js`. `profile.html` loads `profile-sync.js` and `saved-sync.js`.
 
 ---
 
-## 3. Supabase database
+## 3. Supabase migrations
 
-Tables in use:
-- `profiles`: id, full_name, username, avatar_url, bio, dob, age, gender, city, country, location, latitude, longitude, fitness_goal, interests (text[]), hashtags (text[]), teach (text[]), learn (text[]), links (jsonb), is_private, role, last_active_at, created_at
-- `follows`: follower_id, following_id, created_at
-- `posts`: id, user_id, content, image_url, media, location, link, comments_off, hide_likes, created_at. `image_url` holds the public URL of the file (image or video). `media` may hold extra media (string, array, or object with url); profile-sync reads both and detects video by type or file extension (mp4, webm, mov, ogg, m4v).
-- `likes`, `comments` (profile-sync counts them by `post_id`; confirm this column name in the live schema), `saved_posts`, `mingle_swipes`
-- `messages`: id, sender_id, receiver_id (NULL for group messages), group_id (set for group messages), content, is_read, created_at, reply_to_id, edited_at, deleted_at, attachment_url (storage PATH for new messages; old rows may hold a full public URL; for sticker/event/poll/contact it holds a short marker or the user id), attachment_type ('image', 'video', 'file', 'voice', 'audio', 'sticker', 'event', 'poll', 'contact', 'text'), attachment_name, attachment_size, attachment_duration
-- `message_reactions`, `message_pins`, `message_hidden` (see migrations 005, 006, 012)
-- `poll_votes`: message_id, user_id, option_index
-- `starred_messages`: user_id, message_id (private to each user)
-- `groups`: id, name, description, avatar_url, created_by, only_admins_send, only_admins_edit, created_at
-- `group_members`: group_id, user_id, role ('admin' or 'member'), joined_at
-- `group_events`: group_id, actor_id, text, created_at (group change history)
-- `notifications`: id, user_id (receiver), actor_id, type ('like', 'comment', 'follow', 'message', 'match'), post_id, body, is_read, created_at
+Run in the Supabase SQL Editor, in order. Saving a file does NOT change the database. Status on the live project: 000 to 031 have been run and verified.
+
+| No. | File | What it does |
+|---|---|---|
+| 000 | base_tables | Core tables, only if missing |
+| 001 | profiles | profiles table and base RLS |
+| 002 | rls_existing_tables | RLS for posts, comments, likes, follows |
+| 003 | mingle | mingle_swipes |
+| 004 | messages_realtime | realtime for messages, indexes, delete rule |
+| 005 | replies_reactions | reply_to_id, message_reactions |
+| 006 | message_pins | message_pins |
+| 007 | edit_message | edited_at, sender can update content |
+| 008 | edit_once | edit allowed only once |
+| 009 | chat_images | attachment columns, chat-attachments bucket |
+| 010 | chat_media | attachment name, size, duration; 50 MB limit |
+| 011 | delete_for_everyone | deleted_at, sender delete within 15 minutes |
+| 012 | message_hidden | delete for me, clear chat for me |
+| 013 | profile_fields | dob, hashtags, is_private, teach, learn, links, interests |
+| 014 | storage_avatars_posts | avatars and posts buckets, owner-folder policies |
+| 015 | notifications | notifications table, RLS, triggers (like, comment, follow, message, match) |
+| 016 | private_chat_attachments | chat-attachments made private |
+| 017 | notifications_fixes | notification columns, attachment previews |
+| 018 | poll_votes | one vote per person per poll |
+| 019 | groups | groups, group_members, group messages, group RLS |
+| 020 | group_admins | admin roles, group settings, admin RLS |
+| 021 | group_phase1 | starred_messages, group_events |
+| 022 | registration | phone, phone_country, sections, profile_complete; existing profiles marked complete |
+| 023 | tag_and_grow | tag_grow_text, tag_grow_show (max 140 characters) |
+| 024 | notifications_phase3 | mingle_like notification type; mingle like trigger |
+| 025 | mingle_likes | mingle_like_count function (no longer shown in the UI; safe to leave) |
+| 026 | privacy_social | show_on_mingle; follow_requests; blocks; private-account posts rule; accept_follow_request; follow_request notification |
+| 027 | notifications_update | UPDATE policy so users can mark their own notifications read |
+| 028 | stories | stories table (24 h), story_views, privacy and block rules |
+| 029 | story_likes | story_likes (owner sees count only) |
+| 030 | post_shares | stories.post_id and caption; post_shares table (message and story kinds) |
+| 031 | reposts | reposts table (public read, own insert not on own post, own delete) |
+
+Important tables and columns (summary):
+- `profiles`: id, username, full_name, avatar_url, bio, dob, age, gender, country, city, phone, phone_country, interests (text[]), hashtags, teach (text[]), learn (text[]), links, sections (text[]), profile_complete, is_private, show_on_mingle, tag_grow_text, tag_grow_show, created_at
+- `posts`: id, user_id, content, image_url, media (jsonb array), location, link, comments_off, hide_likes, created_at
+- `follows`, `likes`, `comments`, `saved_posts`, `mingle_swipes`
+- `follow_requests`: requester_id, target_id, status, created_at
+- `blocks`: blocker_id, blocked_id
+- `stories`: id, user_id, media_url, media_type ('image' or 'video'), caption, post_id, created_at (visible 24 hours)
+- `story_views`, `story_likes`
+- `post_shares`: post_id, user_id, kind ('message' or 'story')
+- `reposts`: user_id, post_id, created_at
+- `messages`: sender_id, receiver_id (null for group), group_id, content, is_read, attachment_url, attachment_type, attachment_name, attachment_size, attachment_duration, reply_to_id, edited_at, deleted_at, created_at
+- `notifications`: user_id, actor_id, type ('like', 'comment', 'follow', 'message', 'match', 'mingle_like', 'follow_request'), post_id, body, is_read, created_at
+- `groups`, `group_members`, `group_events`, `starred_messages`, `message_reactions`, `message_pins`, `message_hidden`, `poll_votes`
 
 Storage buckets:
-- `avatars` (public): profile photos and group photos, path `<user_id>/...`
-- `posts` (public): post media (images and videos), path `<user_id>/...`. Post delete removes files from here by parsing the path from the public URL (`/storage/v1/object/public/posts/<path>`).
-- `chat-attachments` (PRIVATE since 016): path `<sender_id>/...`. Read only by the sender and receiver (or group members for group messages), through signed URLs created by the app (batch, one request per chat; backup uses 600 s links).
-
-Helper functions (security definer): `is_group_member(gid)`, `is_group_admin(gid)`, `can_send_group(gid)`, `notify_on_message()` (group-aware).
+- `avatars` (public): profile and group photos, path `<user_id>/...`
+- `posts` (public): post media and story media. Story media path `<user_id>/stories/...`. Post delete removes files by path.
+- `chat-attachments` (PRIVATE): path `<sender_id>/...`. Read through signed URLs (one batch per chat; backup uses 600-second links).
 
 Rules:
-- All tables use Row Level Security.
-- Notifications are created ONLY by database triggers. The browser can read its own, mark `is_read`, and delete them.
-- Group admins: rename, change photo and description, change the two "only admins" settings, add members, remove members, make admin, dismiss admin (not the creator). Members can leave. Only members can read group messages. Admin-only sending is enforced in the database.
-- Users can edit their own text once. They can delete for everyone only their own messages, within 15 minutes. "Delete for me" and "Clear chat" insert into `message_hidden`.
-- Post delete needs: a DELETE policy on `posts` for the owner (`user_id = auth.uid()`), and a DELETE policy on `storage.objects` for the `posts` bucket for the owner's folder. Both are NOT yet confirmed. Check with `select policyname, cmd from pg_policies where tablename in ('posts', 'likes', 'comments');`.
-- Post delete relies on `likes` and `comments` being removed by cascade or allowed by policy. Not yet confirmed.
-- SQL is saved in `supabase/migrations/` and run manually in Supabase **SQL Editor**. Saving the file does NOT update the database.
-- Run order on a new project: 000, then 001 to 021 in order. On the live project: 000 and 013 to 021 have been run.
-- The backup feature does NOT need new SQL (it only reads existing tables and buckets).
-- The schema verification query (checks tables, columns, functions, buckets) was given to the user. Result NOT yet received.
+- RLS on all tables. Notifications are created only by database triggers. The browser can read, mark read and delete its own.
+- Private accounts: posts and stories visible only to approved followers. Blocked pairs see nothing of each other (`is_blocked_pair` function).
+- Users can edit their own message text only once. Delete for everyone only within 15 minutes, only own messages.
+- Group admins: rename, photo, description, two "only admins" settings, add/remove members, make/dismiss admin (not the creator). Admin-only sending is enforced in the database.
+- Reposts: you cannot repost your own post (enforced in the insert policy).
+- Story likes: the owner sees only the count; others cannot see who liked.
 
 ---
 
-## 4. Progress
+## 4. Features and status
 
-### Done
-- Supabase setup, config, client; email and Google login; auth guard; logout
-- Forgot password: reset link request fixed. Works in Chrome; Edge needed Tracking Prevention set to Basic and the newest link.
-- Profile and settings save (interests saved as an array); avatar upload
-- Create post (image and video), home feed, likes, comments, follow and unfollow, other users' profile
-- Profile posts grid: images and videos (video shows a play icon). Tap a post to open the modal. Owner sees Edit and Delete; other users do not. Delete: confirmation, DB row first, then Storage files, then grid and count update. Code written; NOT yet tested by the user.
-- Mingle: real profiles, like/skip in `mingle_swipes`, match popup, filters
-- Search: real users, hashtags, locations; typing search; tabs; recent searches
-- Saved page: real `saved_posts`, own avatar in bottom nav, real Tingles count in top bar
-- Tingles (notifications): real data, previews, read on click, follow back, realtime, sidebar badge with real unread count. Click opens chat or profile.
-- Dashboard More menu fixed
-- `saved.html`: `/* global GymingleConfig, handleLogout */` added to the inline script (removes the VS Code "undefined" warning).
+### Verified (tested by the user and working)
 
-**Messages (one-to-one):**
-- Text send, chat list, realtime, seen ticks, unread count, online / last seen
-- Reply, reactions, copy, edit once, forward (all types), pin (24h / 7d / 30d), delete for everyone (15 min) and delete for me
-- Photo, camera, video (inline player, thumbnail), documents, voice messages, audio files
-- Attachments are private: stored as path, shown through signed URLs (one batch request per chat)
-- Text chats render at once; chats with attachments wait for signed URLs (no raw storage path is requested)
-- Chat opens at the latest message; list is hidden until positioned at the bottom. Scrolling is instant (no smooth scroll). Date chip is not sticky.
-- Stickers: emoji stickers as Google Noto images (no bubble for stickers and for 1-3 emoji messages)
-- Emoji picker: WhatsApp-style layout (search, Emoji/GIF/Sticker switch, section headers, category bar, Recents), Google Noto artwork. Chat text emoji use Noto Color Emoji (fallback font; icons are excluded from the font rule)
-- Contact sharing, Poll (votes in `poll_votes`), Event (card)
-- Member tap menu: Message (everyone); Make admin / Dismiss admin / Remove (admins only; creator protected)
-- Pinned bar: latest message is kept visible when it shows
+**Account and onboarding**
+- Sign up (email and Google), login, logout, forgot password and reset
+- Registration: 4 steps (account, about you with 18+ check, required photo with square crop, password for Google users). Account becomes complete only at the end
+- Show/hide password eye on login and registration
+- Auth guard: unfinished accounts cannot open app pages
+- Settings: edit profile, interests, Tag & Grow text (shows on profile when turned on), Account Privacy (Public/Private), Show my profile on Mingle, change password (current password checked first), follow requests (accept/decline), blocked accounts (unblock), log out
 
-**Groups:**
-- Create group (name, choose members from chats and follows); creator is admin
-- Group chat list entry with 👥 icon, or group photo when set
-- Group messages: sender name shown; realtime for members; notifications to members except sender
-- Group info screen (full screen, mobile style): photo (tap to view full size; camera button to change, with crop and zoom), name and description (pencil icon), members list with "Admin" tag, Add member, Search, Settings tab
-- Settings: Send messages (All members / Only admins), Edit group info (All members / Only admins) — enforced in DB
-- Chat section in Settings: Media, links and docs; Starred messages; Chat theme (6 colors, local); Member changes (history); Export chat (text file); Clear chat (for me only); Exit group
+**Profile**
+- Counts (posts, followers, following) start at "–" and show real numbers; new accounts show 0
+- Other user's profile: Follow, Following, Requested (private accounts), Message, Block/Unblock. No Share button. No blue verification badge
+- Private account: posts hidden with a lock message until follow is approved
+- Teach & Grow tags show on the profile (main section and tab)
+- Posts grid (images and videos), post modal, post delete (owner)
+- Profile post modal likes and comments counts
 
-**Calls:**
-- 1-1 voice and video calls: WebRTC, signalling through Supabase Realtime broadcast (channels `calls:<userId>`). Invite, accept, decline, busy, 45 s no-answer, end, duration logged in chat.
-- If camera is busy, the call continues with voice. Dropped connections retry once (caller side).
-- Group voice and video calls: up to 4 people (you + 3). Mesh: each pair connects directly. Pick members, invite, join anytime, leave without ending the call for others, video grid with names, duration logged by the starter.
+**Home (dashboard)**
+- Mobile: Instagram-style top bar (+ create, logo, heart with unread dot), stories row, flat full-width posts, bottom menu (Home, Mingle, Messages, Search, Profile)
+- Laptop: stories row above a centred feed (470 px), right column with profile, stats, Teach & Grow and trending
+- Glass (blur) top and bottom bars
+- Post photos keep their shape (not cut)
+- Messages icon with unread count (laal badge) on Home
+- Create (+) opens Camera / Gallery sheet with caption and Share
+- Post action row: like, comment, repost, share, each with count; bookmark on the right
+- Share: send to followers (inbox), add to story, copy link
+- Repost: shows in followers' feed with "X reposted" and the reposter's photo badge; not in your own home; tap again to undo. Repost cards have a comment box
+- Post view (Instagram style): photo left, details right; full screen on phones
 
-**Google Drive backup (inside the messenger and on backup.html):**
-- Backup button in the chat list (search box row) and "Backup chats" in the Conversation Info options (visible even in narrow windows).
-- Connect Google Drive (Google sign-in, scope `drive.file`: the app sees only the files it creates).
-- Choose: Text only, or Text + photos, videos and files (media is copied into a `media` subfolder; files over 50 MB are skipped and counted).
-- Backup covers all one-to-one chats and groups (messages, group details, members, names). Saved to `Gymingle Backups/backup-<date>-<type>/chats.json`.
-- Progress popup with percentage bar and current step (loading messages, preparing, saving media n of N, uploading). Completion popup with summary, a toast, and a browser notification when permission is granted.
-- Automatic schedule (saved on the device in localStorage key `gymingle_backup_schedule`): Off, Every 24 hours, Every 15 days, Every 30 days. Includes the media choice from the sheet.
-- Important limit: the browser must be open. When a backup is due, the messenger shows a banner "Back up now" (one click starts it, because Google needs a click for sign-in). Tokens expire after 1 hour.
-- Google Cloud project "gymingle": Drive API enabled, OAuth consent screen (Testing, test users added), scope drive.file, OAuth Web client with authorized origin `http://127.0.0.1:5500`.
-- Restore from a backup is NOT built yet.
+**Stories**
+- Add photo or video; visible 24 hours; no limit on count
+- Row on Home with seen (grey) and unseen (gradient) rings
+- Viewer: progress bars, tap or arrow to move, auto next, pause, sound for videos, reply box
+- Views recorded; owner sees Viewers list and like count
+- Like (♡) and share (➤) buttons on others' stories; share goes to chosen followers' inbox
+- Reply goes to the owner's inbox
+- Private accounts and blocked users respected
 
-### Tested by the user (working)
-- Messages: text and photo send, photo shows in chat, realtime reactions, pinned bar
-- Tingles: notifications, unread badge, click opens chat
-- Group creation, group avatar, group info layout, member menu
-- 1-1 voice call connects (call log shows duration); video call connected, then needed the retry fixes
-- Chat list, emoji picker layout
-- README on GitHub (root and gymingle-app copies)
-- Google Drive backup, fully tested: `Gymingle Backups` folder created, `chats.json` file contents, media subfolder, progress popup, completion popup, browser notification, automatic schedule banner
-- Profile page: image posts show in the grid, own profile loads, follow/unfollow path exists in code
+**Mingle**
+- Real profiles, swipe left (skip) and right (like), drag on card (also from the photo arrows), like and skip buttons
+- Buttons and interests tags display correctly on phones
+- Match notification
+- Only complete profiles shown; users who turned off "Show my profile on Mingle" are hidden
+- Filter icon visible on top right
 
-### Not verified yet (test before calling done)
-- Profile post delete (owner): DB row removed, Storage file removed, grid and count update. Needs the DELETE policies confirmed first.
-- Profile video posts: thumbnail with play icon and playback in the modal. If a video stays blank, check the `image_url` and `media` values of that row.
-- Profile post modal: likes and comments counts (depends on `post_id` column in `likes` and `comments`)
-- Other user's profile: Edit and Delete hidden in the modal; Follow works
-- Video call stability after the retry changes; group calls (3 or 4 people)
-- Group admin actions across accounts (make admin, dismiss, remove) and admin-only sending
-- Group photo crop and upload; picture viewer
-- Starred messages, media list, chat theme, export, clear chat, member change history
-- Polls (vote from second account), events, stickers from the picker
-- Mingle like/skip and match notification
-- Notifications `type` check constraint on the live table
-- Password reset redirect URLs in Supabase Auth settings
-- Schema verification query result (tables, columns, functions, buckets)
+**Tingles (notifications)**
+- Real data: follow, like, comment, message, match, Mingle like, follow request
+- Opening the page marks all as read; badge follows
+- Live alert card on any page for new notifications and messages
+- Tap opens chat or profile
 
-### Known small issues (not blocking)
-- `saved.html` CSS warning: "Also define the standard property 'line-clamp'" at about Ln 438. Only a VS Code compatibility hint; can add `line-clamp: 2;` after `-webkit-line-clamp`.
+**Search**: users, hashtags, locations; typing search; tabs; recent searches
 
-### Next planned steps
-1. **Decide clean start:** option (a) delete test users and data, or (b) new Supabase project and new GitHub repo. Backup first.
-2. **Test profile post delete and video grid** (after confirming DELETE policies).
-3. **Restore from backup:** choose a backup folder in Drive and load its `chats.json` back (messages page or backup.html).
-4. **Fully automatic backup (server side):** Supabase Edge Function with a Google refresh token (needs a client secret stored only as a Supabase secret, never in frontend code), scheduled with pg_cron. Until then, backups run when the messenger is opened and the user taps once.
-5. Group video/voice call tests (3 or 4 people) and remaining "Not verified" items above.
-6. Mute chat notifications (client side, per chat).
-7. TURN server for calls on strict networks (paid service or self-hosted).
-8. Call and group call security (private channels with auth; currently anyone who knows a user id can ring them, but the call connects only after the person accepts).
-9. Group call reconnect like 1-1 calls; realtime updates for member removal and group name/photo changes (currently after reload).
-10. Group events and member changes: realtime (currently loaded when the info screen opens).
-11. Reactions and polls inside groups (reactions are 1-1 only for now).
-12. Admin page: real admin only, with server-side checks.
-13. Remove unused stub JS files; register the service worker if needed.
-14. Run the two-account end-to-end checklist before public release.
+**Saved**: real saved posts, opens post view
 
----
+**Messenger**
+- One-to-one and group text chat, realtime, seen ticks, unread count, online and last seen
+- Reply, reactions, copy, edit once, forward, pin, delete for everyone (15 min) and for me
+- Photo, camera, video (inline player), documents, voice messages (recording bar with live waveform, custom player), audio files
+- Attachments private, shown through signed URLs
+- Upload progress card with real percent (photo, video, voice)
+- Stickers, emoji picker (WhatsApp-style), contact sharing, poll (votes), event
+- Location sharing (Google Maps link message)
+- Groups: create, photo (crop and zoom), name and description, admins (make, dismiss, remove, add), Send messages and Edit info settings (enforced), starred messages, media list, chat theme, member change history, export chat, clear chat (for me), exit group
+- Opening a chat marks its message notifications read
+- Mobile: header icons aligned, composer above keyboard, keyboard stays open after sending, Send button works, sent message appears at once, no blinking, bottom menu hidden while keyboard is open
+- Calls: 1-1 voice and video (WebRTC), invite, accept, decline, busy, 45 s no-answer, duration in chat. Group calls up to 4 people (mesh). Incoming call banner on any page (Answer / Decline)
+- Video call screen larger on laptops with full face visible
 
-## 5. Known issues and notes
+**Google Drive backup (messenger and backup.html)**
+- Connect Google Drive; choose text only or text + media (files over 50 MB skipped and counted)
+- Covers one-to-one chats and groups; saved in `Gymingle Backups/backup-<date>-<type>/chats.json`
+- Progress popup with percent and step; completion popup and browser notification
+- Automatic schedule (Off, every 24 hours, 15 days, 30 days). Browser must be open; "Back up now" banner when due
 
-- `messages.html` has many UI functions in one inline `<script>`. `messages-sync.js` overrides some of them (`window.renderMessages`, `window.openChat`, `window.openGroupInfo`, `window.toggleConvInfoPanel`, `window.startCall`, `window.endCall`, `window.toggleEmojiPicker`, `window.insertEmoji`, `window.openGroupModal`, `window.openContactProfile`, `window.shareContactPicker`, `window.forwardMessage`, `window.pinMessage`, `window.editMessage`, `window.copyMessage`). The render chain is: pin wrapper -> signing/poll wrapper -> voice-record wrapper -> inline renderMessages. If a feature behaves like an old version, check for an older definition or a wrong script load order.
-- Inline `renderMessages` always scrolls to the bottom at the end. Use `keepLatestVisible` (messages-sync) and `stickToBottom` (messages.html) for the chat position.
-- `messages.html` CSS: the chat font rule excludes icons (`*:not(i)`). Without this, Font Awesome icons show as empty boxes.
-- Group info, call and backup overlays are created by JS (`openSheet`, `openGroupInfo`, `showBackupProgress`) and by the inline call overlay (`#callOverlay`).
-- Replacing a whole JS file can leave stray lines. Check the end of the file (`})();`) and run `node --check` before delivery.
-- Message history loads the latest 1000 rows only in the chat. Export and Media use the messages already loaded. Backup reads all messages (paged).
-- Member changes and group info data are loaded when the info screen opens (not realtime).
-- Group membership removal: the removed member sees the group until reload.
-- Profile post modal: `profile.html` has `#modalImage` and `.modal-btn.delete` / `.modal-btn.edit`. `profile-sync.js` creates a `#modalVideo` element next to the image when a video post is opened. `window.deletePost` is set only on profile pages.
-- VS Code "Problems" count on `saved.html`: was a warning about the inline script's use of `GymingleConfig` and `handleLogout`. Silenced with `/* global GymingleConfig, handleLogout */`.
-- Browser warnings (Tracking Prevention, lazy image notices) are not app errors.
-- Edge: "Ask Edge to help me write" can be turned off in `edge://settings` (Writing assistance). This is a browser setting.
-- Emoji artwork, call connections and Google sign-in need the internet.
-- Calls on the same PC: two browsers share the camera and mic. Use two devices for real tests.
-- Google sign-in for backup works only from an authorized origin (`http://127.0.0.1:5500` for local work). Add the live domain before publishing.
-- Pages use `localStorage` for the theme, chat themes and backup schedule. This works on Live Server but not inside claude.ai artifacts.
-- Never put the Supabase service role key or the Google client secret in frontend code. Only the anon key and the Google Web client ID (public) are in the browser.
-- Git: the user pushes from `D:\gymingle-final\we-main`:
-  `git add gymingle-app/...` / `git commit -m "..."` / `git push origin main`.
-  If push says "rejected (non-fast-forward)", run `git pull --rebase origin main` first. Do not force push unless the user agrees after seeing `git log`.
-  If push says "Repository not found", fix the Windows Git login (Credential Manager, or GitHub sign-in in VS Code with a Personal Access Token with `repo` scope).
-- The root `README.md` and `gymingle-app/README.md` must both be committed when the README changes. Git shows `M` next to each file that is not committed yet.
-- PowerShell: long multi-line commands pasted into the terminal can break it. Run commands one at a time. Use `git --no-pager` for logs.
-- Commit messages in this project are short English lines.
-- Live Server: edits show after save + Ctrl + F5. Terminal is only needed for GitHub commits.
+**Website** `gymingle.com`: prototype buttons link to the web app; founder section replaced with "coming soon"
+
+### Built but limits to remember
+- Stories and reposts expire or appear per the rules above; stories are removed from view after 24 hours (files stay in storage).
+- Group member removal and group name/photo changes show after reload (not realtime).
+- Group reactions and polls: 1-1 only for reactions.
+- TURN server not set up: calls may fail on strict networks.
+- Backup needs the browser open; tokens last 1 hour.
+- Community section: option exists in registration but no page yet.
+
+### Not built yet
+- Restore from a Drive backup (load `chats.json` back into the app)
+- Fully automatic backup on the server (Supabase Edge Function with a Google refresh token; the client secret must be stored only as a Supabase secret)
+- Profile "Reposts" tab (reposts show in followers' feeds only)
+- Mute chat notifications
+- Chat block (blocked users can still message)
+- Full country list (about 250; currently about 100)
+- Admin page with real server-side checks
+- Realtime for group member removal and group name/photo changes
+- Stub JS files cleanup and service worker registration (optional)
 
 ---
 
-## 6. Working rules for Claude
+## 5. Working process
 
-- Reply to the user in **Roman Urdu** (Urdu written in Latin letters). Keep explanations short, clear and step by step.
-- All code, SQL and file comments must be in English. Only chat replies are in Roman Urdu.
-- Give **complete files** or **complete functions** when code changes are needed. Avoid "add this line here" instructions. For large files, give the exact block to replace with its start and end markers. When the user asks for the full file, give the full file, not a block.
-- Deliver code as files (present_files). Check syntax with `node --check` and check inline scripts of HTML files before delivery.
-- When SQL is needed, give a file under `gymingle-app/supabase/migrations/` with the next number, and tell the user to run it in the Supabase SQL Editor (exact text, no markdown fences). Note the order and what must already be run.
-- Before adding a feature that touches existing UI (buttons, modals, posts), check the actual HTML and JS files the user has shared. Do not guess element ids or column names. If a file is missing, ask for it.
-- After any code change, tell the user to save and press **Ctrl + F5** in the browser. After each completed step, give the Git commands (`git add`, `git commit -m "..."`, `git push origin main`) with a short commit message.
-- When the user asks for terminal commands, give them as one copy-paste line (joined with `;`) unless they ask for separate steps. Include `cd D:\gymingle-final\we-main` at the start.
-- Check the Git state before a commit (`git status -s`) and after a push (`git --no-pager log --oneline -1 origin/main`).
-- Never tell the user to force push without showing them the log first.
-- Ask only one question at a time, and only when really needed.
-- Do not show or ask for secret keys (Supabase service role key, Google client secret).
-- Test each step before moving on. Ask the user for the console error or a screenshot when something fails.
-- When the user shares a screenshot or a video, first identify what works and what does not, then give the fix. For videos, extract frames (ffmpeg) and review them. Audio speech cannot be transcribed here.
-- Be honest about limits (for example: browser must be open for scheduled backups; Google tokens expire in 1 hour).
-- Before any delete (data, users, posts, files), confirm with the user and remind them to back up first. Never touch the main Gmail account.
-- Do not invent features the user did not ask for. Keep the scope of each step small. When a feature is large, split it into phases and ask which phase first.
-- When a step is complete, update section 4 (Progress) with the new status.
-- Remind the user to keep backups (GitHub commits count) before big changes.
+- The user works step by step. Test each step before moving on. Keep each step small.
+- Give complete files (`present_files`). For a large file, give the exact block with start and end markers only when asked.
+- Check every JS file with `node --check`, and inline scripts in HTML files, before delivery.
+- After a code change: tell the user to save, then press **Ctrl + F5**.
+- Commit flow in PowerShell (one command at a time; no `<placeholders>`):
+  ```
+  cd D:\gymingle-final\webapp
+  git add -A gymingle-app-main
+  git status -s
+  git commit -m "Short English message"
+  git push origin main
+  ```
+  Check: `git --no-pager log --oneline -1 origin/main`
+- Website commit: `cd D:\gymingle-final\gymingleo`, `git add index.html blog.html`, commit, push.
+- Always check `git status -s` before a commit. Lines starting with `M` or `??` are git output, not commands.
+- Before commit, confirm the VS Code window shows the repo path (`webapp`), not `webapp-main` in Downloads.
+- Use `Copy-Item` from Downloads only after `Test-Path` returns True.
+- Never force push. If rejected: `git pull --rebase origin main`, then show `git log` first.
+- Migrations: put SQL in `gymingle-app/supabase/migrations/` with the next number; the user runs it in the Supabase SQL Editor and confirms.
+- Before a delete (data, users, posts, files): confirm with the user and remind them to back up first.
+
+---
+
+## 6. Rules for Claude
+
+- Reply to the user in **Roman Urdu** (Urdu in Latin letters). Keep replies short and step by step.
+- All code, SQL and file comments must be in English.
+- Ask only one question at a time, only when really needed.
+- Before changing a feature, check the real HTML and JS files. Do not guess element ids, classes or column names. If a file is missing, ask for it.
+- When a screenshot or video is shared, first say what works and what does not, then give the fix. For video, extract frames with ffmpeg and review them.
+- Be honest about what was not tested and about limits.
+- Do not invent features the user did not ask for. When a feature is large, split it into steps and ask which step first.
+- Do not show or ask for secrets (service role key, Google client secret, passwords, tokens).
 - Do not mention the internal memory system or any memory snapshot to the user.
+- When a step is complete, update section 4 of this file.
