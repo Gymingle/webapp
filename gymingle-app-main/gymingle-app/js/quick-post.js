@@ -14,7 +14,7 @@
   var onCreatePage = /\/create(\.html)?$/i.test(path);
 
   /* ---------- bottom menu: hidden on Home and Tingles (phones only) ---------- */
-  if (/\/(dashboard|notifications)(\.html)?$/i.test(path)) {
+  if (/\/notifications(\.html)?$/i.test(path)) {
     document.body.classList.add('hide-nav');
   }
   var st = document.createElement('style');

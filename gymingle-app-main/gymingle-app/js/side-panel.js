@@ -111,7 +111,7 @@
         open();
       }, true);
     });
-  } else if (!/\/(mingle|messages)(\.html)?$/i.test(window.location.pathname)) {
+  } else if (!/\/(mingle|messages|dashboard)(\.html)?$/i.test(window.location.pathname)) {
     // Mingle and Messages keep their top-right icons (filter, search), so no floating button there
     btn.addEventListener('click', open);
     document.body.appendChild(btn);
