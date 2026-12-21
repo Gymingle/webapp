@@ -27,6 +27,10 @@
     '#callOverlay.has-video .call-top{position:fixed;top:16px;left:18px;z-index:1230;text-align:left;align-items:flex-start;}',
     '#callOverlay.has-video .call-name{margin-top:0;font-size:1.1rem;}',
     '#callOverlay.has-video .call-controls{position:fixed;left:0;right:0;bottom:22px;z-index:1230;}',
+    '#callOverlay.has-video{background:#000 !important;}',
+    '#callOverlay.has-video .call-controls button{background:rgba(255,255,255,.18) !important;color:#fff !important;backdrop-filter:blur(6px);}',
+    '#callOverlay.has-video .call-controls button.active-toggle{background:#fff !important;color:#111 !important;}',
+    '#callOverlay.has-video .call-controls button.end-call{background:#ed4956 !important;}',
     '#callOverlay.has-video #callVideoStage.active .remote-placeholder{height:100%;}',
     '#gmSelfPreview{position:absolute;right:14px;bottom:14px;width:180px;height:240px;max-width:32vw;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.8);background:#111;z-index:1220;display:none;cursor:grab;touch-action:none;box-shadow:0 8px 24px rgba(0,0,0,.4);transition:transform .25s ease;}',
     '#gmSelfPreview.on{display:block;}',
@@ -347,6 +351,18 @@
   var qp = new URLSearchParams(window.location.search);
   if (qp.get('precall') === '1' && qp.get('user')) {
     showPreCall(qp.get('kind') === 'video' ? 'video' : 'voice');
+  }
+
+  // Full-size video layout whenever the call stage is shown (also when the call starts as video)
+  var stageNode = document.getElementById('callVideoStage');
+  var overlayNode = document.getElementById('callOverlay');
+  function syncVideoLayout() {
+    if (!stageNode || !overlayNode) return;
+    overlayNode.classList.toggle('has-video', stageNode.classList.contains('active'));
+  }
+  if (stageNode) {
+    new MutationObserver(syncVideoLayout).observe(stageNode, { attributes: true, attributeFilter: ['class'] });
+    syncVideoLayout();
   }
 
   // Show the extra buttons only while a call is connected
