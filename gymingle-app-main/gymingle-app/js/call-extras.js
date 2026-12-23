@@ -156,6 +156,16 @@
     var v = preview.querySelector('video');
     v.srcObject = new MediaStream([track]);
     preview.classList.add('on');
+    // Only one self view on screen: hide the built-in local video while the preview shows
+    var lv = document.getElementById('localVideo');
+    if (lv) lv.style.visibility = 'hidden';
+  }
+
+  function hideSelf() {
+    preview.classList.remove('on');
+    preview.querySelector('video').srcObject = null;
+    var lv = document.getElementById('localVideo');
+    if (lv) lv.style.visibility = '';
   }
 
   // Share screen (browser picker: tab, window or entire screen)
@@ -209,7 +219,7 @@
     } catch (e) { console.error('stop share failed', e); }
     bar.classList.remove('on');
     if (camTrack && camTrack.readyState === 'live') showSelf(camTrack);
-    else preview.classList.remove('on');
+    else hideSelf();
     sendCx('cx-share-off');
     toast('Screen sharing stopped');
   }
@@ -261,6 +271,7 @@
     }
     if (p.t === 'cx-share-off') {
       if (window.gmRtc.id && p.callId !== window.gmRtc.id) return true;
+      window.gmRtc.attachRemote();
       toast('The other person stopped sharing');
       return true;
     }
