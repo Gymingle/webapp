@@ -416,6 +416,9 @@
     // Screen share is not supported in phone browsers, so the button is only for laptops
     var phone = window.innerWidth <= 768 || !navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia;
     shBtn.style.display = on && !phone ? 'flex' : 'none';
+    // Clean up a finished or broken call so it cannot cause "busy" later
+    var finished = window.gmRtc && window.gmRtc.pc && ['closed', 'failed'].indexOf(window.gmRtc.pc.connectionState) !== -1;
+    if (finished && !(overlay && overlay.classList.contains('active'))) window.gmRtc.reset();
     if (!overlay || !overlay.classList.contains('active')) {
       if (sharing) stopShare();
       preview.classList.remove('on');

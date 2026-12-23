@@ -2812,8 +2812,21 @@
   var rtcPendingIce = [], rtcOut = {}, rtcInbox = null, rtcRemote = null;
   var rtcIsCaller = false, rtcRetried = false;
 
+  function isRtcBusy() {
+    return !!(rtcPC && rtcPC.connectionState !== 'closed' && rtcPC.connectionState !== 'failed');
+  }
+
   // Bridge for call-extras.js (switch to video and screen share use the live connection)
   window.gmRtc = {
+    reset: function () {
+      // Clears a finished or broken call so the next call is not treated as busy
+      if (rtcPC && (rtcPC.connectionState === 'closed' || rtcPC.connectionState === 'failed')) {
+        rtcPC = null;
+        rtcId = null;
+        rtcPeer = null;
+        rtcInbound = null;
+      }
+    },
     get pc() { return rtcPC; },
     get id() { return rtcId; },
     get peer() { return rtcPeer; },
@@ -2966,7 +2979,7 @@
     if (String(p.t || '').charAt(0) === 'g') return handleGroupSignal(p);
     if (gcall && p.callId === gcall.id && p.t === 'decline') { toast('Someone declined the call'); return; }
     if (p.t === 'invite') {
-      if (rtcId || rtcInbound) { rtcSend(p.from, { t: 'decline', callId: p.callId, busy: true }).catch(function () {}); return; }
+      if (isRtcBusy()) { rtcSend(p.from, { t: 'decline', callId: p.callId, busy: true }).catch(function () {}); return; }
       if (!claimCall(p.callId)) return;
       rtcInbound = p;
       showIncoming(p);
