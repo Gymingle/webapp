@@ -418,6 +418,21 @@
     syncVideoLayout();
   }
 
+  // Ring the other person's phone and browser when a 1-1 call starts (Web Push)
+  var origStartCall = window.startCall;
+  if (typeof origStartCall === 'function') {
+    window.startCall = function (kind) {
+      var r = origStartCall.apply(this, arguments);
+      try {
+        if (typeof chats !== 'undefined' && typeof currentChatId !== 'undefined' && currentChatId && window.gmPushCall) {
+          var c = chats.find(function (x) { return x.id === currentChatId; });
+          if (c && c.type === 'single') window.gmPushCall(c.id, kind);
+        }
+      } catch (e) { console.warn('call push skipped', e); }
+      return r;
+    };
+  }
+
   // Show the extra buttons only while a call is connected
   setInterval(function () {
     var overlay = document.getElementById('callOverlay');
