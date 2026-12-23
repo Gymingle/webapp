@@ -144,7 +144,11 @@
       toast('Video is on');
     } catch (e) {
       console.error('switch to video failed', e);
-      toast('Could not turn on the camera.', 'error');
+      var why = e && e.name === 'NotAllowedError' ? 'Camera permission is blocked. Allow it in the browser settings.'
+        : e && e.name === 'NotFoundError' ? 'No camera was found on this device.'
+        : e && e.name === 'NotReadableError' ? 'Camera is in use by another app or tab.'
+        : 'Could not turn on the camera.';
+      toast(why, 'error');
     }
   }
 
@@ -156,6 +160,10 @@
 
   // Share screen (browser picker: tab, window or entire screen)
   async function startShare() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      toast('Screen share works on laptops only (not in phone browsers).', 'error');
+      return;
+    }
     if (!connected()) { toast('Wait until the call is connected.', 'error'); return; }
     if (sharing) return;
     var ds;
@@ -259,7 +267,10 @@
     return false;
   };
 
-  vidBtn.addEventListener('click', switchToVideo);
+  vidBtn.addEventListener('click', function () {
+    if (!connected()) { toast('Wait until the call connects, then tap video.', 'error'); return; }
+    switchToVideo();
+  });
   shBtn.addEventListener('click', startShare);
   document.getElementById('gmStopShare').addEventListener('click', stopShare);
 
@@ -400,8 +411,11 @@
   setInterval(function () {
     var overlay = document.getElementById('callOverlay');
     var on = !!(overlay && overlay.classList.contains('active') && connected());
-    vidBtn.style.display = on && window.gmRtc.kind !== 'video' ? 'flex' : 'none';
-    shBtn.style.display = on ? 'flex' : 'none';
+    var callOpen = !!(overlay && overlay.classList.contains('active'));
+    vidBtn.style.display = callOpen && window.gmRtc.kind !== 'video' ? 'flex' : 'none';
+    // Screen share is not supported in phone browsers, so the button is only for laptops
+    var phone = window.innerWidth <= 768 || !navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia;
+    shBtn.style.display = on && !phone ? 'flex' : 'none';
     if (!overlay || !overlay.classList.contains('active')) {
       if (sharing) stopShare();
       preview.classList.remove('on');
