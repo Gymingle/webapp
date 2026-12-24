@@ -1,0 +1,12 @@
+{
+  "name": "Gymingle",
+  "short_name": "Gymingle",
+  "start_url": "dashboard.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0d1a",
+  "theme_color": "#F6B16E",
+  "icons": [
+    { "src": "images/Gylogo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
