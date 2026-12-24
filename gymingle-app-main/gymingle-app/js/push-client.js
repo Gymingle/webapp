@@ -13,7 +13,7 @@
   window.__gmPush = true;
 
   // PUBLIC VAPID key (safe to put in the frontend). The PRIVATE key stays in Supabase secrets only.
-  var VAPID_PUBLIC = 'PASTE_YOUR_VAPID_PUBLIC_KEY_HERE';
+  var VAPID_PUBLIC = 'BGaJLwYR0jpKX_S5hzcAdiOKeFLuGg3cFF5YmnMRT2KFVHjStf9nheSJfaoZGoJWEdi6JehIJggAlHDFEKsZkpc';
   var DISMISS_KEY = 'gm_push_dismissed';
 
   function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
