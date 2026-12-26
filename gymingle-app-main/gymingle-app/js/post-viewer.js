@@ -130,6 +130,7 @@
   function renderMedia() {
     var box = document.getElementById('pvMedia');
     var list = current.media;
+    if (window.GymMedia) { window.GymMedia.render(box, list, mi); return; }
     var m = list[mi] || list[0];
     if (!m) { box.innerHTML = ''; return; }
     var html = m.type === 'video'
@@ -143,6 +144,7 @@
   }
 
   function step(d) {
+    if (window.GymMedia) return;   // the carousel handles swipes and arrows itself
     if (!current || current.media.length < 2) return;
     mi = Math.max(0, Math.min(current.media.length - 1, mi + d));
     renderMedia();
