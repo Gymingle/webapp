@@ -1,14 +1,14 @@
 /* =============================================
-   GYMINGLE — search-sync.js  (Step 8: Search)
-   - Users: naam / username se (profiles table)
-   - Hashtags: posts ke content se, asli count ke saath
-   - Locations: posts ki location se
-   - Follow / Following button (asli)
-   - Recent searches (browser mein save), Trending hashtags (asli)
-   - ?q=... se search.html khulne par seedha search
+   GYMINGLE — search-sync.js (Search page)
+   - Search history: shown when you tap the search bar. Each name is saved when you search or open a result.
+     Every entry has its own ✕ to delete it, and "Clear All".
+   - Results: accounts (photo, name, @username, Follow), hashtags, locations, posts grid
+   - Navigation on this page: same bottom bar as every page; the extra Menu / More button is removed
    ============================================= */
 (function () {
   'use strict';
+  if (window.__gmSearch) return;
+  window.__gmSearch = true;
 
   var sb = null, user = null, reqId = 0;
   var RK = 'gymingle_recent_searches';
@@ -19,23 +19,13 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
   }
-  function toast(msg, type) {
-    try { showToast(msg, type === 'error' ? 'error' : 'success'); } catch (e) { console.log(msg); }
-  }
-  async function getSb() {
-    var existing = GymingleConfig.getClient();
-    if (existing) return existing;
-    await GymingleConfig.loadSupabase();
-    return GymingleConfig.initSupabase();
-  }
+  function toast(m, t) { try { showToast(m, t === 'error' ? 'error' : 'success'); } catch (e) { console.log(m); } }
   function avatarFallback(name) {
-    var letter = (String(name || 'G').trim().charAt(0) || 'G').toUpperCase().replace(/[&<>"']/g, 'G');
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#F6B16E"/>' +
-      '<text x="32" y="42" font-family="Arial,sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#262626">' +
-      letter + '</text></svg>');
+    var l = (String(name || 'G').trim().charAt(0) || 'G').toUpperCase().replace(/[&<>"']/g, 'G');
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#F6B16E"/><text x="32" y="42" font-family="Arial,sans-serif" font-size="28" font-weight="700" text-anchor="middle" fill="#262626">' + l + '</text></svg>');
   }
   function clean(q) { return String(q || '').replace(/[%\\,()"*]/g, ' ').trim(); }
+  function hashtagsOf(text) { return String(text || '').match(/#[A-Za-z0-9_]+/g) || []; }
   function msg(icon, title, text) {
     return '<div class="empty-state"><i class="fas fa-' + icon + '"></i><h3>' + esc(title) + '</h3><p>' + esc(text) + '</p></div>';
   }
@@ -44,15 +34,27 @@
     return a ? a.dataset.tab : 'all';
   }
   function setTab(name) {
-    document.querySelectorAll('#searchTabs button').forEach(function (b) {
-      b.classList.toggle('active', b.dataset.tab === name);
-    });
-  }
-  function hashtagsOf(text) {
-    return String(text || '').match(/#[A-Za-z0-9_]+/g) || [];
+    document.querySelectorAll('#searchTabs button').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === name); });
   }
 
-  /* ---------- recent searches (localStorage) ---------- */
+  var st = document.createElement('style');
+  st.textContent = [
+    '.recent-item{display:inline-flex;align-items:center;gap:2px;padding-right:4px;cursor:pointer;}',
+    '.recent-item .rq{padding:0 2px;}',
+    '.recent-item .rm{background:none;border:none;color:inherit;font-size:1.15rem;line-height:1;cursor:pointer;padding:2px 6px;opacity:.7;}',
+    '.recent-item .rm:hover{opacity:1;}',
+    '#recentSearches .clear-all-wrap{display:flex;justify-content:space-between;align-items:center;}'
+  ].join('');
+  document.head.appendChild(st);
+
+  // Remove the extra Menu / More button on this page; the bottom bar comes from bottom-nav.js (same on every page)
+  function cleanNav() {
+    ['.mobile-menu-btn', '.sidebar-bottom', '#moreOverlay', '#sidebarBackdrop', '.bottom-nav'].forEach(function (sel) {
+      document.querySelectorAll(sel).forEach(function (el) { el.remove(); });
+    });
+  }
+
+  /* ---------- search history (saved in this browser) ---------- */
   function getRecent() {
     try { var a = JSON.parse(localStorage.getItem(RK)); return Array.isArray(a) ? a : []; } catch (e) { return []; }
   }
@@ -60,15 +62,16 @@
   function addRecent(q) {
     q = String(q || '').trim();
     if (!q) return;
-    var a = getRecent().filter(function (x) { return x !== q; });
+    var a = getRecent().filter(function (x) { return x.toLowerCase() !== q.toLowerCase(); });
     a.unshift(q);
-    setRecent(a.slice(0, 10));
+    setRecent(a.slice(0, 15));
     renderRecent();
   }
-  function bindTags(container) {
-    container.querySelectorAll('.suggestion-tag').forEach(function (t) {
-      t.addEventListener('click', function () { runQuery(this.dataset.query); });
-    });
+  function removeRecent(i) {
+    var a = getRecent();
+    a.splice(i, 1);
+    setRecent(a);
+    renderRecent();
   }
   function renderRecent() {
     var box = $('recentTags');
@@ -78,10 +81,22 @@
       box.innerHTML = '<span style="color:var(--text-muted);font-size:0.9rem;">No recent searches</span>';
       return;
     }
-    box.innerHTML = a.map(function (q) {
-      return '<span class="suggestion-tag" data-query="' + esc(q) + '">' + esc(q) + '</span>';
+    box.innerHTML = a.map(function (q, i) {
+      return '<span class="suggestion-tag recent-item">' +
+        '<span class="rq" data-query="' + esc(q) + '">' + esc(q) + '</span>' +
+        '<button type="button" class="rm" data-i="' + i + '" aria-label="Remove ' + esc(q) + '">&times;</button></span>';
     }).join('');
-    bindTags(box);
+    box.querySelectorAll('.rq').forEach(function (el) {
+      el.addEventListener('click', function () { runQuery(this.dataset.query); });
+    });
+    box.querySelectorAll('.rm').forEach(function (b) {
+      b.addEventListener('click', function (e) { e.stopPropagation(); removeRecent(parseInt(this.dataset.i, 10)); });
+    });
+  }
+  function showHistory() {
+    $('resultsContainer').innerHTML = '';
+    $('recentSearches').style.display = 'block';
+    renderRecent();
   }
   function runQuery(q) {
     var input = $('searchInput');
@@ -89,13 +104,14 @@
     $('clearBtn').classList.add('visible');
     addRecent(q);
     doSearch(q, currentTab());
-    input.focus();
   }
 
-  /* ---------- trending hashtags (asli) ---------- */
+  /* ---------- trending hashtags (real) ---------- */
   async function loadTrending() {
-    var sections = document.querySelectorAll('#recentSearches .search-suggestions');
-    var sec = sections[1];
+    var sec = Array.prototype.find.call(document.querySelectorAll('#recentSearches .search-suggestions'), function (s) {
+      var h = s.querySelector('h4');
+      return h && /trending/i.test(h.textContent);
+    });
     if (!sec) return;
     try {
       var r = await sb.from('posts').select('content').order('created_at', { ascending: false }).limit(200);
@@ -118,18 +134,19 @@
       box.innerHTML = top.map(function (k) {
         return '<span class="suggestion-tag" data-query="' + esc(label[k]) + '">' + esc(label[k]) + '</span>';
       }).join('');
-      bindTags(box);
+      box.querySelectorAll('.suggestion-tag').forEach(function (t) {
+        t.addEventListener('click', function () { runQuery(this.dataset.query); });
+      });
     } catch (e) { console.warn('trending failed', e); }
   }
 
-  /* ---------- search queries ---------- */
+  /* ---------- queries ---------- */
   async function searchUsers(q) {
     var r = await sb.from('profiles').select('id, username, full_name, avatar_url')
       .or('username.ilike.%' + q + '%,full_name.ilike.%' + q + '%').limit(20);
     if (r.error) throw r.error;
-    var rows = r.data || [];
     var lq = q.toLowerCase();
-    rows.sort(function (a, b) {
+    var rows = (r.data || []).slice().sort(function (a, b) {
       var as = String(a.username || '').toLowerCase().indexOf(lq) === 0 ? 0 : 1;
       var bs = String(b.username || '').toLowerCase().indexOf(lq) === 0 ? 0 : 1;
       return as - bs;
@@ -164,7 +181,6 @@
         var as = a.key.indexOf(ln) === 0 ? 0 : 1, bs = b.key.indexOf(ln) === 0 ? 0 : 1;
         return as - bs || b.count - a.count;
       }).slice(0, 15);
-    // posts grid: exact match pehle, warna jo shuru hota hai us se
     function has(p, exact) {
       return hashtagsOf(p.content).some(function (t) {
         var k = t.slice(1).toLowerCase();
@@ -195,7 +211,7 @@
     var handle = u.username || 'gymingle_user';
     var name = u.full_name || handle;
     var mine = u.id === user.id;
-    return '<div class="result-item" onclick="viewProfile(\'' + esc(u.id) + '\')">' +
+    return '<div class="result-item" data-id="' + esc(u.id) + '" data-q="' + esc(handle) + '" onclick="ssOpen(this)">' +
       '<img class="result-avatar" src="' + esc(u.avatar_url || avatarFallback(name)) + '" alt="' + esc(handle) + '">' +
       '<div class="result-info"><span class="result-name">' + esc(name) + '</span>' +
       '<span class="result-handle">@' + esc(handle) + '</span></div>' +
@@ -226,8 +242,7 @@
       var inner = url
         ? '<img src="' + esc(url) + '" alt="Post" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;">'
         : '<div style="padding:8px;font-size:.8rem;text-align:center;overflow:hidden;">' + esc(String(p.content || '').slice(0, 80)) + '</div>';
-      return '<a href="' + href + '" style="display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;' +
-        'overflow:hidden;border-radius:6px;background:var(--bg-input);color:var(--text-primary);text-decoration:none;">' + inner + '</a>';
+      return '<a href="' + href + '" style="display:flex;align-items:center;justify-content:center;aspect-ratio:1/1;overflow:hidden;border-radius:6px;background:var(--bg-input);color:var(--text-primary);text-decoration:none;">' + inner + '</a>';
     }).join('');
     return '<div class="suggestion-header" style="padding:16px 4px 8px;"><h4 style="font-size:.9rem;font-weight:600;color:var(--text-secondary);">Posts</h4></div>' +
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">' + cells + '</div>';
@@ -236,7 +251,7 @@
   async function doSearch(query, tabName) {
     var box = $('resultsContainer'), recent = $('recentSearches');
     var raw = String(query || '').trim();
-    if (!raw) { recent.style.display = 'block'; box.innerHTML = ''; return; }
+    if (!raw) { recent.style.display = 'block'; box.innerHTML = ''; renderRecent(); return; }
     recent.style.display = 'none';
     if (!sb || !user) { box.innerHTML = msg('search', 'Loading...', 'Please wait a moment.'); return; }
 
@@ -260,7 +275,7 @@
       await Promise.all(jobs);
     } catch (e) {
       if (my !== reqId) return;
-      console.error('search error:', (e && e.code) || '', (e && e.message) || e);
+      console.error('search error:', e);
       box.innerHTML = msg('exclamation-circle', 'Search failed', 'Please try again.');
       return;
     }
@@ -275,12 +290,11 @@
     if (isTag && tags) grid = postsHtml(tags.posts);
     else if (tabName === 'locations' && locs) grid = postsHtml(locs.posts);
 
-    box.innerHTML = (html || grid)
-      ? html + grid
-      : msg('search', 'No results found', 'Try searching for different keywords or hashtags.');
+    box.innerHTML = (html || grid) ? html + grid
+      : msg('search', 'No results found', 'Try different keywords or hashtags.');
   }
 
-  /* ---------- follow ---------- */
+  /* ---------- actions ---------- */
   window.ssFollow = async function (btn) {
     var id = btn.dataset.id;
     var isF = btn.dataset.f === '1';
@@ -295,17 +309,18 @@
       toast(isF ? 'Unfollowed' : 'Following!');
     } catch (e) {
       console.error(e);
-      toast('Could not update follow: ' + (e.message || 'try again'), 'error');
+      toast('Could not update follow. Try again.', 'error');
     }
     btn.disabled = false;
   };
 
-  /* ---------- page ke purane (nakli) functions replace karo ---------- */
-  window.performSearch = doSearch;
   window.viewProfile = function (id) {
     window.location.href = (user && id === user.id) ? 'profile.html' : 'profile.html?id=' + encodeURIComponent(id);
   };
-  window.followUser = function () { /* ab Follow button ssFollow use karta hai */ };
+  window.ssOpen = function (el) {
+    addRecent(el.getAttribute('data-q'));
+    window.viewProfile(el.getAttribute('data-id'));
+  };
   window.searchHashtag = function (name) {
     var q = '#' + name;
     setTab('hashtags');
@@ -321,22 +336,25 @@
     addRecent(name);
     doSearch(name, 'locations');
   };
+  window.performSearch = doSearch;
   window.addRecentSearch = addRecent;
   window.renderRecentSearches = renderRecent;
 
   /* ---------- init ---------- */
   async function init() {
-    if (!$('searchInput')) return;
+    var inp = $('searchInput');
+    if (!inp) return;
+    cleanNav();
     renderRecent();
 
     var clr = $('clearRecent');
-    if (clr) clr.addEventListener('click', function () { setRecent([]); renderRecent(); });
-    $('searchInput').addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && this.value.trim()) addRecent(this.value.trim());
-    });
+    if (clr) clr.addEventListener('click', function (e) { e.preventDefault(); setRecent([]); renderRecent(); });
 
-    /* typing: live search (debounced), clear button, and tabs */
-    var inp = $('searchInput'), clr2 = $('clearBtn'), timer = null;
+    var clr2 = $('clearBtn'), timer = null;
+    inp.addEventListener('focus', function () { if (!this.value.trim()) showHistory(); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && this.value.trim()) { addRecent(this.value.trim()); doSearch(this.value, currentTab()); }
+    });
     inp.addEventListener('input', function () {
       clr2.classList.toggle('visible', this.value.length > 0);
       clearTimeout(timer);
@@ -346,7 +364,7 @@
     clr2.addEventListener('click', function () {
       inp.value = '';
       clr2.classList.remove('visible');
-      doSearch('', currentTab());
+      showHistory();
       inp.focus();
     });
     document.querySelectorAll('#searchTabs button').forEach(function (b) {
@@ -357,18 +375,15 @@
     });
 
     try {
-      sb = await getSb();
+      sb = GymingleConfig.getClient() || await (async function () { await GymingleConfig.loadSupabase(); return GymingleConfig.initSupabase(); })();
       var s = await sb.auth.getSession();
-      if (!s.data.session) return; // auth-guard redirect kar dega
+      if (!s.data.session) return;
       user = s.data.session.user;
       loadTrending();
-
       var q = new URLSearchParams(window.location.search).get('q');
       if (q) {
         if (q.charAt(0) === '#') setTab('hashtags');
         runQuery(q);
-      } else if ($('searchInput').value.trim()) {
-        doSearch($('searchInput').value, currentTab());
       }
     } catch (e) { console.error('search-sync error:', e); }
   }
