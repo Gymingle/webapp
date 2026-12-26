@@ -13,10 +13,6 @@
   var path = window.location.pathname;
   var onCreatePage = /\/create(\.html)?$/i.test(path);
 
-  /* ---------- bottom menu: hidden on Home and Tingles (phones only) ---------- */
-  if (/\/notifications(\.html)?$/i.test(path)) {
-    document.body.classList.add('hide-nav');
-  }
   var st = document.createElement('style');
   st.textContent =
     '@media (max-width:768px){ body.hide-nav .bottom-nav, body.hide-nav .mobile-bottom-nav, body.hide-nav nav.bottom-nav { display:none !important; } }' +
