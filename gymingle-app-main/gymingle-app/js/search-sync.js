@@ -53,21 +53,12 @@
     ['.mobile-menu-btn', '.sidebar-bottom', '#moreOverlay', '#sidebarBackdrop'].forEach(function (sel) {
       document.querySelectorAll(sel).forEach(function (el) { el.remove(); });
     });
-    // Floating Menu (hamburger) button of the global side-panel, whatever tag it uses.
-    // Found by its icon or label, fixed to the top-right corner, and not part of the sidebar or the page's own top bar.
-    var inside = '.sidebar, .mobile-topbar, .topbar, .bottom-nav, #moreOverlay';
-    var icons = document.querySelectorAll('.fa-bars, [aria-label*="menu" i], [title*="menu" i]');
-    Array.prototype.forEach.call(icons, function (icon) {
-      if (icon.closest(inside)) return;
-      var el = icon;
-      while (el && el !== document.body) {
-        var pos = window.getComputedStyle(el).position;
-        if (pos === 'fixed' || pos === 'absolute') break;
-        el = el.parentElement;
-      }
-      if (!el || el === document.body) return;
-      var r = el.getBoundingClientRect();
-      if (r.top < 140 && r.left > window.innerWidth / 2 && !el.closest(inside)) el.remove();
+    // Any hamburger (Menu) icon outside the sidebar and the bottom bar is the extra Menu button: remove it.
+    Array.prototype.forEach.call(document.querySelectorAll('.fa-bars, [aria-label*="menu" i], [title*="menu" i]'), function (icon) {
+      if (icon.closest('.sidebar, .bottom-nav')) return;
+      var target = icon.closest('button, a, [role="button"]') || icon.parentElement;
+      if (target && target !== document.body && target.getBoundingClientRect().width < 80) target.remove();
+      else icon.remove();
     });
     // The bottom bar is not removed here: bottom-nav.js replaces it with the standard one
   }
