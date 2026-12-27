@@ -50,7 +50,8 @@
   // Remove the extra Menu / More button on this page; the bottom bar comes from bottom-nav.js (same on every page)
   // The global side-panel adds its own floating Menu button after this script runs, so clean up several times
   function cleanNav() {
-    ['.mobile-menu-btn', '.sidebar-bottom', '#moreOverlay', '#sidebarBackdrop'].forEach(function (sel) {
+    // Header: only the Gymingle logo. The bell, messages icons and the "Search" title are removed on this page
+    ['.mobile-menu-btn', '.sidebar-bottom', '#moreOverlay', '#sidebarBackdrop', '.mobile-actions', '.topbar-icons', '.topbar-title'].forEach(function (sel) {
       document.querySelectorAll(sel).forEach(function (el) { el.remove(); });
     });
     // Any hamburger (Menu) icon outside the sidebar and the bottom bar is the extra Menu button: remove it.
