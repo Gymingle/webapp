@@ -52,7 +52,8 @@
       '<div id="qpCompose" style="display:none;">' +
         '<h3>New post</h3>' +
         '<div id="qpPreviewWrap"></div>' +
-        '<textarea id="qpCap" maxlength="2200" placeholder="Write a caption..."></textarea>' +
+        '<input id="qpLoc" type="text" maxlength="100" placeholder="Add location (optional)" style="width:100%;height:44px;border-radius:12px;border:1px solid var(--border-color,#2a2a2a);background:var(--bg-input,#111);color:inherit;padding:0 12px;font:inherit;margin-bottom:10px;box-sizing:border-box;">' +
+      '<textarea id="qpCap" maxlength="2200" placeholder="Write a caption... add #hashtags"></textarea>' +
         '<div id="qpBar"><div></div></div>' +
         '<div class="qp-row"><button type="button" id="qpBack">Back</button><button type="button" id="qpShare">Share</button></div>' +
         '<div id="qpMsg"></div>' +
@@ -125,7 +126,7 @@
       var caption = $('qpCap').value.trim();
       var media = [{ type: isImg ? 'image' : 'video', url: url, filter: 'Normal', adjustments: {} }];
       var ins = await sb.from('posts').insert({
-        user_id: me.id, content: caption, image_url: isImg ? url : null, media: media
+        user_id: me.id, content: caption, location: ((($('qpLoc') && $('qpLoc').value) || '').trim()) || null, image_url: isImg ? url : null, media: media
       });
       if (ins.error) throw ins.error;
       bar.firstChild.style.width = '100%';
