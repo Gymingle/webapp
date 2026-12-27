@@ -60,8 +60,7 @@
       var pos = window.getComputedStyle(el).position;
       if ((pos === 'fixed' || pos === 'absolute') && r.top < 120 && r.left > window.innerWidth / 2) el.remove();
     });
-    // Keep only the one bottom bar; bottom-nav.js creates it
-    document.querySelectorAll('.bottom-nav').forEach(function (el) { el.remove(); });
+    // The bottom bar is not removed here: bottom-nav.js replaces it with the standard one
   }
 
   /* ---------- search history (saved in this browser) ---------- */
