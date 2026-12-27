@@ -354,7 +354,13 @@
     var inp = $('searchInput');
     if (!inp) return;
     cleanNav();
-    [300, 900, 2000].forEach(function (ms) { setTimeout(cleanNav, ms); });
+    // The side-panel can be added at any time after the page loads: watch the page and remove its Menu button when it appears
+    var pending = false;
+    new MutationObserver(function () {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(function () { pending = false; cleanNav(); });
+    }).observe(document.body, { childList: true, subtree: true });
     renderRecent();
 
     var clr = $('clearRecent');
