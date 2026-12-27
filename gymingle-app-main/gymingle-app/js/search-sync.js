@@ -48,10 +48,20 @@
   document.head.appendChild(st);
 
   // Remove the extra Menu / More button on this page; the bottom bar comes from bottom-nav.js (same on every page)
+  // The global side-panel adds its own floating Menu button after this script runs, so clean up several times
   function cleanNav() {
-    ['.mobile-menu-btn', '.sidebar-bottom', '#moreOverlay', '#sidebarBackdrop', '.bottom-nav'].forEach(function (sel) {
+    ['.mobile-menu-btn', '.sidebar-bottom', '#moreOverlay', '#sidebarBackdrop'].forEach(function (sel) {
       document.querySelectorAll(sel).forEach(function (el) { el.remove(); });
     });
+    // Any floating "hamburger" button in the top corner (not the sidebar, not the page's own top bar)
+    document.querySelectorAll('button, a').forEach(function (el) {
+      if (!el.querySelector('i.fa-bars') || el.closest('.sidebar, .mobile-topbar, .topbar, .bottom-nav')) return;
+      var r = el.getBoundingClientRect();
+      var pos = window.getComputedStyle(el).position;
+      if ((pos === 'fixed' || pos === 'absolute') && r.top < 120 && r.left > window.innerWidth / 2) el.remove();
+    });
+    // Keep only the one bottom bar; bottom-nav.js creates it
+    document.querySelectorAll('.bottom-nav').forEach(function (el) { el.remove(); });
   }
 
   /* ---------- search history (saved in this browser) ---------- */
@@ -345,6 +355,7 @@
     var inp = $('searchInput');
     if (!inp) return;
     cleanNav();
+    [300, 900, 2000].forEach(function (ms) { setTimeout(cleanNav, ms); });
     renderRecent();
 
     var clr = $('clearRecent');
