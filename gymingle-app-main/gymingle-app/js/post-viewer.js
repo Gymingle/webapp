@@ -130,6 +130,7 @@
   function renderMedia() {
     var box = document.getElementById('pvMedia');
     var list = current.media;
+    if (current.post && current.post.music_url) list.music = { url: current.post.music_url, title: current.post.music_title, artist: current.post.music_artist };
     if (window.GymMedia) { window.GymMedia.render(box, list, mi); return; }
     var m = list[mi] || list[0];
     if (!m) { box.innerHTML = ''; return; }
@@ -190,7 +191,7 @@
   }
 
   async function load(postId) {
-    var p = await sb.from('posts').select('id, user_id, content, image_url, media, location, created_at, comments_off, hide_likes').eq('id', postId).maybeSingle();
+    var p = await sb.from('posts').select('id, user_id, content, image_url, media, location, created_at, comments_off, hide_likes, music_url, music_title, music_artist').eq('id', postId).maybeSingle();
     if (p.error) throw p.error;
     if (!p.data) throw new Error('This post is not available.');
     var a = await sb.from('profiles').select('username, full_name, avatar_url').eq('id', p.data.user_id).maybeSingle();

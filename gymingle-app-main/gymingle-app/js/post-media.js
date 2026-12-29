@@ -27,6 +27,9 @@
     '.gmm-dots i.on{background:#0095f6;width:7px;height:7px;}',
     '.gmm-nav{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;border:none;background:rgba(255,255,255,.85);color:#111;cursor:pointer;z-index:4;display:none;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3);}',
     '.gmm-root:hover .gmm-nav{display:flex;}',
+    '.gmm-music{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg-card,#1a1a1a);color:var(--text-primary,#f5f5f5);font-size:.85rem;border-top:1px solid var(--border-color,#2a2a2a);}',
+    '.gmm-mplay{width:30px;height:30px;border-radius:50%;border:none;background:var(--bg-input,#2a2a2a);color:inherit;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;}',
+    '.gmm-mtxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}',
     '.gmm-nav.l{left:10px;} .gmm-nav.r{right:10px;}',
     '.gmm-vid{position:relative;width:100%;background:#000;display:flex;align-items:center;justify-content:center;}',
     '.gmm-vid video{width:100%;height:auto;max-height:640px;display:block;object-fit:contain;background:#000;}',
@@ -137,6 +140,7 @@
   // items: [{ type, url }]  ->  draws the carousel (or one video) inside container
   function render(container, items, startIndex) {
     if (!container) return;
+    var music = items && items.music;
     var list = (items || []).filter(function (m) { return m && m.url; });
     if (!list.length) { container.innerHTML = ''; return; }
     var n = list.length;
@@ -198,12 +202,38 @@
     }
 
     root.querySelectorAll('.gmm-vid').forEach(function (w) { wireVideo(w); });
+    if (music && music.url) attachMusic(container, music);
+  }
+
+  var curMusic = null;
+  function attachMusic(container, m) {
+    var bar = document.createElement('div');
+    bar.className = 'gmm-music';
+    bar.innerHTML = '<button type="button" class="gmm-mplay" aria-label="Play music"><i class="fas fa-play"></i></button><span class="gmm-mtxt"></span>';
+    bar.querySelector('.gmm-mtxt').textContent = '\u266b ' + (m.title || 'Music') + (m.artist ? ' \u00b7 ' + m.artist : '');
+    var au = new Audio(m.url);
+    au.loop = true;
+    au.preload = 'none';
+    var btn = bar.querySelector('.gmm-mplay');
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (au.paused) {
+        if (curMusic && curMusic !== au) curMusic.pause();
+        curMusic = au;
+        au.play().catch(function () {});
+        btn.innerHTML = '<i class="fas fa-pause"></i>';
+      } else {
+        au.pause();
+        btn.innerHTML = '<i class="fas fa-play"></i>';
+      }
+    });
+    container.appendChild(bar);
   }
 
   // Home feed: upgrade every post card's media once, with all of its photos and videos
   async function loadMediaFor(ids) {
     if (!sb) sb = GymingleConfig.getClient();
-    var r = await sb.from('posts').select('id, image_url, media').in('id', ids);
+    var r = await sb.from('posts').select('id, image_url, media, music_url, music_title, music_artist').in('id', ids);
     var map = {};
     (r.data || []).forEach(function (p) {
       var list = [];
@@ -213,6 +243,7 @@
         });
       }
       if (!list.length && p.image_url) list.push({ type: isVideo({ url: p.image_url }) ? 'video' : 'image', url: p.image_url });
+      list.music = p.music_url ? { url: p.music_url, title: p.music_title, artist: p.music_artist } : null;
       map[p.id] = list;
     });
     return map;

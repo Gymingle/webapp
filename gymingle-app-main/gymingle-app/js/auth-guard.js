@@ -70,7 +70,7 @@
       ss.src = 'js/sounds.js';
       document.body.appendChild(ss);
     }
-    ['js/push-client.js', 'js/ui-polish.js', 'js/msg-badge.js', 'js/quick-post.js', 'js/stories.js', 'js/home-mobile.js', 'js/post-actions.js', 'js/call-ended.js', 'js/call-extras.js', 'js/bottom-nav.js', 'js/post-media.js', 'js/settings-relationship.js', 'js/post-text.js', 'js/profile-style.js', 'js/profile-actions.js'].forEach(function (src) {
+    ['js/push-client.js', 'js/ui-polish.js', 'js/msg-badge.js', 'js/quick-post.js', 'js/stories.js', 'js/home-mobile.js', 'js/post-actions.js', 'js/call-ended.js', 'js/call-extras.js', 'js/bottom-nav.js', 'js/post-media.js', 'js/settings-relationship.js', 'js/post-text.js', 'js/profile-style.js', 'js/profile-actions.js', 'js/music-picker.js'].forEach(function (src) {
       var id = 'gm-' + src.replace(/[^a-z]/g, '');
       if (document.getElementById(id)) return;
       var sc = document.createElement('script');

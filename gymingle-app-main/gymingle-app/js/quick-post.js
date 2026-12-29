@@ -126,7 +126,7 @@
       var caption = $('qpCap').value.trim();
       var media = [{ type: isImg ? 'image' : 'video', url: url, filter: 'Normal', adjustments: {} }];
       var ins = await sb.from('posts').insert({
-        user_id: me.id, content: caption, location: ((($('qpLoc') && $('qpLoc').value) || '').trim()) || null, image_url: isImg ? url : null, media: media
+        user_id: me.id, content: caption, location: ((($('qpLoc') && $('qpLoc').value) || '').trim()) || null, music_url: (window.gmMusicPick && window.gmMusicPick.url) || null, music_title: (window.gmMusicPick && window.gmMusicPick.title) || null, music_artist: (window.gmMusicPick && window.gmMusicPick.artist) || null, image_url: isImg ? url : null, media: media
       });
       if (ins.error) throw ins.error;
       bar.firstChild.style.width = '100%';
