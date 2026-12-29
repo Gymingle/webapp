@@ -85,8 +85,12 @@
     if (!el) return;
     var txt = el.textContent.trim();
     if (txt !== 'Calling...' && txt !== 'Ringing...' && txt !== 'On another call') return;
-    var st = window.gmPeerStatus(window.gmRtc.peer);
-    var want = st === 'online' ? 'Ringing...' : (st === 'busy' ? 'On another call' : 'Calling...');
+    var peer = window.gmRtc.peer;
+    var st = window.gmPeerStatus(peer);
+    // The ring reached their device (push delivered) also counts as "Ringing..."
+    var pushed = window.gmPushLast && window.gmPushLast.to === peer && window.gmPushLast.sent > 0 &&
+                 Date.now() - window.gmPushLast.at < 90000;
+    var want = st === 'busy' ? 'On another call' : ((st === 'online' || pushed) ? 'Ringing...' : 'Calling...');
     if (txt !== want) el.textContent = want;
   }, 800);
 

@@ -13,7 +13,7 @@
   window.__gmPush = true;
 
   // PUBLIC VAPID key (safe to put in the frontend). The PRIVATE key stays in Supabase secrets only.
-  var VAPID_PUBLIC = 'BGaJLwYR0jpKX_S5hzcAdiOKeFLuGg3cFF5YmnMRT2KFVHjStf9nheSJfaoZGoJWEdi6JehIJggAlHDFEKsZkpc';
+  var VAPID_PUBLIC = 'PASTE_YOUR_VAPID_PUBLIC_KEY_HERE';
   var DISMISS_KEY = 'gm_push_dismissed';
 
   function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
@@ -136,6 +136,9 @@
         body: { kind: 'call', to: toUserId, media: kind === 'video' ? 'video' : 'voice', callId: callId }
       });
       if (r.error) console.warn('call push failed', r.error);
+      // Remember whether the ring reached the other person's device (used for "Ringing...")
+      var sent = (r.data && r.data.sent) || 0;
+      window.gmPushLast = { to: toUserId, sent: sent, at: Date.now() };
     } catch (e) { console.warn('call push failed', e); }
   };
 
