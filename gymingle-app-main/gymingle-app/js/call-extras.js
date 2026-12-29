@@ -349,28 +349,35 @@
     // Name and photo come from the chat that was opened
     var tries = 0;
     var nameTimer = setInterval(function () {
+      var nameEl = document.getElementById('gmPreName');
+      var avEl = document.getElementById('gmPreAv');
+      // The pre-call screen was closed (Start or Cancel): stop the timer
+      if (!nameEl) { clearInterval(nameTimer); return; }
       var n = document.getElementById('chatName');
       var a = document.getElementById('chatAvatar');
       if (n && n.textContent && n.textContent !== 'User') {
-        document.getElementById('gmPreName').textContent = n.textContent;
+        nameEl.textContent = n.textContent;
         var img = a && a.querySelector('img');
-        if (img && img.src) {
-          document.getElementById('gmPreAv').outerHTML = '<img class="av" src="' + img.src.replace(/"/g, '&quot;') + '" style="width:96px;height:96px;border-radius:50%;object-fit:cover;" alt="">';
+        if (img && img.src && avEl) {
+          avEl.outerHTML = '<img class="av" src="' + img.src.replace(/"/g, '&quot;') + '" style="width:96px;height:96px;border-radius:50%;object-fit:cover;" alt="">';
         }
         clearInterval(nameTimer);
       }
       if (++tries > 50) clearInterval(nameTimer);
     }, 200);
+    pre.__nameTimer = nameTimer;
 
     function stopPreview() {
       if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     }
     document.getElementById('gmPreCancel').addEventListener('click', function () {
       stopPreview();
+      clearInterval(pre.__nameTimer);
       window.close();
     });
     document.getElementById('gmPreStart').addEventListener('click', function () {
       stopPreview();
+      clearInterval(pre.__nameTimer);
       pre.remove();
       pre = null;
       // Wait until the chat is open, then start the call
