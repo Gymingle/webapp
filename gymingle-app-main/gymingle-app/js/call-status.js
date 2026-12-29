@@ -24,14 +24,35 @@
     ch.track({ inCall: inCall(), at: Date.now() }).catch(function () {});
   }
 
+  // Last time each user was active (from the database), refreshed while a call is open
+  var lastActive = {};
+  async function refreshLastActive(uid) {
+    if (!sb || !uid) return;
+    try {
+      var r = await sb.from('profiles').select('last_active_at').eq('id', uid).maybeSingle();
+      if (r.data && r.data.last_active_at) lastActive[uid] = new Date(r.data.last_active_at).getTime();
+    } catch (e) { /* keep the last value */ }
+  }
+
   // "online", "busy" or "offline" for another user
   window.gmPeerStatus = function (uid) {
-    if (!ch || !uid) return 'offline';
-    var st = ch.presenceState();
-    var metas = st[uid];
-    if (!metas || !metas.length) return 'offline';
-    for (var i = 0; i < metas.length; i++) { if (metas[i].inCall) return 'busy'; }
-    return 'online';
+    if (!uid) return 'offline';
+    if (ch && subscribed) {
+      var metas = ch.presenceState()[uid];
+      if (metas && metas.length) {
+        for (var i = 0; i < metas.length; i++) { if (metas[i].inCall) return 'busy'; }
+        return 'online';
+      }
+    }
+    // Fallback: the person was active in the last 2 minutes (from the database)
+    var t = lastActive[uid];
+    if (t && Date.now() - t < 120000) return 'online';
+    return 'offline';
+  };
+
+  // Debug helper: which user ids the presence channel can see right now
+  window.gmPresenceKeys = function () {
+    return ch && subscribed ? Object.keys(ch.presenceState()) : [];
   };
 
   async function init() {
@@ -48,6 +69,11 @@
     setInterval(track, 4000);
     window.addEventListener('beforeunload', function () { if (ch) ch.untrack(); });
   }
+
+  setInterval(function () {
+    var p0 = window.gmRtc && window.gmRtc.peer;
+    if (p0) refreshLastActive(p0);
+  }, 5000);
 
   // While the other person has not answered, show the real state on the call screen
   setInterval(function () {
